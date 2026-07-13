@@ -33,6 +33,21 @@ The customer portal SHALL display the order's marble/stone and sink specificatio
 - **WHEN** a customer opens the layout-approval screen for an order with marble/stone and/or sink specifications
 - **THEN** the screen shows a summary of those specifications alongside the layout document, before the signature canvas
 
+### Requirement: Consultant can send a preview portal link at QUOTATION stage
+Before closing the deal, the consultant MAY send the customer an optional portal link so they can review their order details (specs, address, status). No validation is required — this is a preview, not a formal approval request. The customer portal shows their order details at any status; at QUOTATION there are no signature actions, only a read-only view.
+
+#### Scenario: Consultant sends preview link before closing deal
+- **WHEN** the consultant clicks "שלח ללקוח קישור לצפייה" in the QUOTATION step card
+- **THEN** the system calls `POST /api/v1/portal/auth/request` without requiring specs or total amount, and the portal link is displayed for manual copy
+- **AND** the customer sees their order status, address, and any entered specs in the portal
+
+### Requirement: Portal always shows order specification summary
+The customer portal main detail view SHALL show a summary of the order's material and sink specifications (if any exist) at all order statuses, so the customer can always verify what they ordered.
+
+#### Scenario: Customer views specifications in portal
+- **WHEN** a customer opens their portal and the order has material or sink specs entered
+- **THEN** a "פרטי ההזמנה שלך" section is shown with marble type, company, model, finish, square meters, and sink details
+
 ### Requirement: Pre-measurement disclaimer shows the actual deposit amount paid
 The pre-measurement disclaimer form (`PRE_MEASUREMENT_DISCLAIMER` signature at `CLOSED_AWAITING_MEASUREMENT`) SHALL display the deposit amount that has been recorded (consultant's share + measurer's share) when a tier-1 payment milestone exists for the order. This amount SHALL be displayed as an explicit acknowledgement that the customer has paid a deposit which will be deducted from the final payment, replacing any reference to a fixed "20%" fraction.
 

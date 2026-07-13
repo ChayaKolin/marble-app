@@ -416,6 +416,21 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     finally { setBusy('') }
   }
 
+  async function sendPreviewLink() {
+    setBusy('send-preview')
+    try {
+      const res = await axios.post('/api/v1/portal/auth/request', { customerId: order.customerId, channel: sendChannel })
+      const url = res.data?.portalUrl ?? ''
+      setPortalLink(url)
+      if (res.data?.delivered) {
+        flash(`✓ קישור נשלח ל-${order.customerEmail}`)
+      } else {
+        flash(`⚠ הקישור נוצר אך השליחה ל-${order.customerEmail} נכשלה — העתיקי ושלחי ידנית`, false)
+      }
+    } catch (e: any) { flash(e?.response?.data?.detail || 'שגיאה בשליחה', false) }
+    finally { setBusy('') }
+  }
+
   async function copyPortalLink() {
     try {
       await navigator.clipboard.writeText(portalLink)
@@ -811,6 +826,31 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 className="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold disabled:opacity-40 transition-colors">
                 {busy === 'advance' ? '...' : '✓ סגור עסקה — קבע תור למודד'}
               </button>
+
+              {/* Optional: send a preview portal link before closing the deal */}
+              <div className="mt-4 pt-4 border-t border-slate-700/60 space-y-2">
+                <p className="text-slate-500 text-xs">לא חובה — שלחי ללקוח קישור לצפייה בפרטי ההזמנה לפני סגירה</p>
+                <button onClick={sendPreviewLink} disabled={busy === 'send-preview'}
+                  className="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium disabled:opacity-40 transition-colors">
+                  {busy === 'send-preview' ? 'שולח...' : '🔗 שלח ללקוח קישור לצפייה'}
+                </button>
+                <p className="text-slate-600 text-xs text-center">📧 {order.customerEmail}</p>
+                {portalLink && (
+                  <div className="bg-slate-800 border border-slate-700 rounded-xl p-3 space-y-2">
+                    <p className="text-slate-400 text-xs font-medium">קישור לשיתוף ידני:</p>
+                    <div className="flex items-center gap-2">
+                      <p className="flex-1 text-slate-300 text-xs font-mono break-all bg-slate-900 rounded px-2 py-1.5 select-all">
+                        {portalLink}
+                      </p>
+                      <button onClick={copyPortalLink}
+                        className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-500 text-white transition-colors">
+                        {copied ? '✓ הועתק' : 'העתק'}
+                      </button>
+                    </div>
+                    <p className="text-slate-600 text-xs">⏱ הקישור תקף ל-7 ימים</p>
+                  </div>
+                )}
+              </div>
             </StepCard>
           )}
 
