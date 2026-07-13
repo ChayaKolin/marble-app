@@ -9,6 +9,8 @@ export interface PaymentMilestoneStatus {
 }
 
 export interface PortalMaterialSpec {
+  marbleType: string
+  marbleCompany: string
   marbleModelCode: string
   finishType: string
   squareMeters: number
@@ -27,6 +29,8 @@ export interface PortalSinkSpec {
   color: string
   mountingStyle: 'UNDERMOUNT' | 'FLUSH_MOUNT'
   quantity: number
+  sinkType: 'SINGLE' | 'DOUBLE'
+  cabinetOpeningCm: number | null
   notes: string | null
 }
 

@@ -19,6 +19,12 @@ public class MaterialSpecification {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
+    @Column(name = "marble_type", nullable = false, length = 20)
+    private String marbleType = "קוורץ";
+
+    @Column(name = "marble_company", length = 100)
+    private String marbleCompany;
+
     @Column(name = "marble_model_code", nullable = false, length = 100)
     private String marbleModelCode;
 

@@ -5,6 +5,8 @@ import com.kostone.marble.domain.order.MaterialSpecification;
 import java.math.BigDecimal;
 
 public record PortalMaterialSpec(
+        String marbleType,
+        String marbleCompany,
         String marbleModelCode,
         String finishType,
         BigDecimal squareMeters,
@@ -15,6 +17,8 @@ public record PortalMaterialSpec(
 ) {
     public static PortalMaterialSpec from(MaterialSpecification spec) {
         return new PortalMaterialSpec(
+                spec.getMarbleType() != null ? spec.getMarbleType() : "קוורץ",
+                spec.getMarbleCompany() != null ? spec.getMarbleCompany() : "",
                 spec.getMarbleModelCode(),
                 spec.getFinishType(),
                 spec.getSquareMeters(),

@@ -9,8 +9,8 @@ import { PHONE_PATTERN, PHONE_TITLE_HE, sanitizePhoneInput, CRANE_DISCLAIMER_HE 
 
 /* ── Types ──────────────────────────────────────────────────────────── */
 interface Photo      { id: string; fileUrl: string }
-interface MatSpec    { id: string; marbleModelCode: string; finishType: string; squareMeters: number; counterEdgeDetailing: string; waterEdgeRequired: boolean; cooktopBaseFee: number; notes?: string }
-interface SinkSpec   { id: string; brand: string; modelName: string; widthMm: number; heightMm: number; depthMm: number; color: string; mountingStyle: string; quantity: number; notes?: string }
+interface MatSpec    { id: string; marbleType: string; marbleCompany?: string; marbleModelCode: string; finishType: string; squareMeters: number; counterEdgeDetailing: string; waterEdgeRequired: boolean; cooktopBaseFee: number; notes?: string }
+interface SinkSpec   { id: string; brand: string; modelName: string; widthMm: number; heightMm: number; depthMm: number; color: string; mountingStyle: string; quantity: number; sinkType?: string; cabinetOpeningCm?: number; notes?: string }
 interface Sig        { category: string; signedAt: string }
 interface LedgerEntry{ id: string; amountAllocated: number; milestoneTier: number; cleared: boolean }
 
@@ -37,6 +37,19 @@ const STATUS_COLOR: Record<string, string> = {
   ARCHIVED:                    'bg-slate-800 text-slate-500',
 }
 const FINISH_TYPES = ['מבריק', 'מלוטש', 'מט', 'חלק', 'מוברש']
+
+const SINK_BRANDS: Record<string, { models: string[]; colors: string[] }> = {
+  'אקוואטופ': {
+    models: ['קריסטדור גלקסי','קריסטלייט גרניט','סטרייק','וגאס','פרימוס','הורייזן','נבדה','מונטנה','ורמונט','כרמל','אטלס','קירונה','סוהו','אטלנטיס'],
+    colors: ['פולריס','קזבלנקה','סטון','סילבר סטון','פורו','קרבוניום','ברונזה','בטון','אברסט','אלסקה','אלפקה','אינקה','רוקה','בזלת','קרמה','כרומה','מגנוליה'],
+  },
+  'BLANCO': {
+    models: ['נאיה 45','נאיה 5','נאיה 6','נאיה 9','פלאון 5','פלאון 6','פלאון 8','פלאון 9','זיה 9','הוריזן 210','ויזן 210','דיאמונד 210','קלארון','אנדאנו','סבליין','זירוקס','דלאגו 8','אטגון 6','אטגון 8','אטגון U700'],
+    colors: ['לבן','יסמין','טרטופו','אלומטליק','פרל גריי','רוק גריי','אנטרציט','נירוסטה','סופט וויט','וולקנו גריי','שחור','קפה'],
+  },
+}
+const CABINET_OPENINGS = [50, 60, 70, 80, 100, 120]
+const selCls = 'w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500'
 
 /** 4-hour arrival windows from 07:00 to 22:00 (12 slots, 1-hour steps) */
 const MEASURE_TIME_SLOTS = Array.from({ length: 12 }, (_, i) => {
@@ -112,14 +125,20 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   const [newInstallerForm, setNewInstallerForm] = useState({ firstName: '', lastName: '', phoneNumber: '' })
 
   /* specs form */
-  const [specForm, setSpecForm] = useState({ marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
-  const [sinkForm, setSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', notes: '' })
+  const [specForm, setSpecForm] = useState({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
+  const [sinkForm, setSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
 
   /* editing an existing marble/sink spec */
   const [editingSpecId, setEditingSpecId] = useState<string | null>(null)
-  const [editSpecForm, setEditSpecForm] = useState({ marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
+  const [editSpecForm, setEditSpecForm] = useState({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
   const [editingSinkId, setEditingSinkId] = useState<string | null>(null)
-  const [editSinkForm, setEditSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', notes: '' })
+  const [editSinkForm, setEditSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
+  const [sinkBrandSel, setSinkBrandSel] = useState('')
+  const [sinkModelSel, setSinkModelSel] = useState('')
+  const [sinkColorSel, setSinkColorSel] = useState('')
+  const [editSinkBrandSel, setEditSinkBrandSel] = useState('')
+  const [editSinkModelSel, setEditSinkModelSel] = useState('')
+  const [editSinkColorSel, setEditSinkColorSel] = useState('')
   const [specsTab, setSpecsTab] = useState<'marble' | 'sinks'>('marble')
 
   const photoRef   = useRef<HTMLInputElement>(null)
@@ -427,15 +446,23 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     if (missing.length > 0) { flash(`יש למלא ${missing.join(' ו')} לפני הוספת הכיור`, false); return }
     setBusy('sink')
     try {
+      const cabinetCm = parseInt(sinkForm.cabinetOpeningCm) || null
       const r = await axios.post(`/api/v1/orders/${order.id}/sinks`, {
         ...sinkForm,
         widthMm:  parseInt(sinkForm.widthMm)  || 0,
         heightMm: parseInt(sinkForm.heightMm) || 0,
         depthMm:  parseInt(sinkForm.depthMm)  || 0,
         quantity: parseInt(sinkForm.quantity) || 1,
+        cabinetOpeningCm: cabinetCm,
       })
-      setSinks(s => [...s, { ...sinkForm, id: r.data.id, widthMm: parseInt(sinkForm.widthMm)||0, heightMm: parseInt(sinkForm.heightMm)||0, depthMm: parseInt(sinkForm.depthMm)||0, quantity: parseInt(sinkForm.quantity)||1 }])
-      setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', notes:'' })
+      setSinks(s => [...s, {
+        ...sinkForm, id: r.data.id,
+        widthMm: 0, heightMm: 0, depthMm: 0,
+        quantity: parseInt(sinkForm.quantity)||1,
+        cabinetOpeningCm: cabinetCm ?? undefined,
+      }])
+      setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' })
+      setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel('')
       flash('כיור נוסף')
     } catch { flash('שגיאה', false) }
     finally { setBusy('') }
@@ -443,14 +470,20 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   async function addSpec() {
     const missing: string[] = []
-    if (!specForm.marbleModelCode.trim()) missing.push('סוג / קוד שיש')
+    if (!specForm.marbleModelCode.trim()) missing.push('קוד / דגם שיש')
     if (!(parseFloat(specForm.squareMeters) > 0)) missing.push('שטח (מ"ר) — מספר גדול מ-0')
     if (missing.length > 0) { flash(`יש למלא ${missing.join(' ו')} לפני הוספת המפרט`, false); return }
     setBusy('spec')
+    const isQuartz = specForm.marbleType === 'קוורץ'
+    const cooktopFee = isQuartz ? parseFloat(specForm.cooktopBaseFee || '200') : 0
+    const waterEdge  = isQuartz ? specForm.waterEdgeRequired : false
     try {
-      const r = await axios.post(`/api/v1/orders/${order.id}/materials`, { ...specForm, squareMeters: parseFloat(specForm.squareMeters), cooktopBaseFee: parseFloat(specForm.cooktopBaseFee || '200') })
-      setSpecs(s => [...s, { ...specForm, id: r.data.id, squareMeters: parseFloat(specForm.squareMeters), cooktopBaseFee: parseFloat(specForm.cooktopBaseFee || '200'), waterEdgeRequired: specForm.waterEdgeRequired }])
-      setSpecForm({ marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
+      const r = await axios.post(`/api/v1/orders/${order.id}/materials`, {
+        ...specForm, squareMeters: parseFloat(specForm.squareMeters),
+        cooktopBaseFee: cooktopFee, waterEdgeRequired: waterEdge,
+      })
+      setSpecs(s => [...s, { ...specForm, id: r.data.id, squareMeters: parseFloat(specForm.squareMeters), cooktopBaseFee: cooktopFee, waterEdgeRequired: waterEdge }])
+      setSpecForm({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
       flash('מפרט נוסף')
     } catch (e: any) { flash(e?.response?.data?.detail || 'שגיאה בשמירת המפרט', false) }
     finally { setBusy('') }
@@ -491,6 +524,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   function startEditSpec(s: MatSpec) {
     setEditingSpecId(s.id)
     setEditSpecForm({
+      marbleType: s.marbleType || 'קוורץ',
+      marbleCompany: s.marbleCompany ?? '',
       marbleModelCode: s.marbleModelCode,
       finishType: s.finishType,
       squareMeters: String(s.squareMeters),
@@ -503,18 +538,22 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   async function saveEditSpec(specId: string) {
     const missing: string[] = []
-    if (!editSpecForm.marbleModelCode.trim()) missing.push('סוג / קוד שיש')
+    if (!editSpecForm.marbleModelCode.trim()) missing.push('קוד / דגם שיש')
     if (!(parseFloat(editSpecForm.squareMeters) > 0)) missing.push('שטח (מ"ר) — מספר גדול מ-0')
     if (missing.length > 0) { flash(`יש למלא ${missing.join(' ו')}`, false); return }
     setBusy('spec-edit')
+    const isQuartz = editSpecForm.marbleType === 'קוורץ'
+    const cooktopFee = isQuartz ? parseFloat(editSpecForm.cooktopBaseFee || '200') : 0
+    const waterEdge  = isQuartz ? editSpecForm.waterEdgeRequired : false
     try {
       await axios.put(`/api/v1/orders/${order.id}/materials/${specId}`, {
         ...editSpecForm,
         squareMeters: parseFloat(editSpecForm.squareMeters),
-        cooktopBaseFee: parseFloat(editSpecForm.cooktopBaseFee || '200'),
+        cooktopBaseFee: cooktopFee,
+        waterEdgeRequired: waterEdge,
       })
       setSpecs(list => list.map(s => s.id === specId
-        ? { ...editSpecForm, id: specId, squareMeters: parseFloat(editSpecForm.squareMeters), cooktopBaseFee: parseFloat(editSpecForm.cooktopBaseFee || '200') }
+        ? { ...editSpecForm, id: specId, squareMeters: parseFloat(editSpecForm.squareMeters), cooktopBaseFee: cooktopFee, waterEdgeRequired: waterEdge }
         : s))
       setEditingSpecId(null)
       flash('המפרט עודכן')
@@ -524,6 +563,12 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   function startEditSink(s: SinkSpec) {
     setEditingSinkId(s.id)
+    const knownBrand = s.brand in SINK_BRANDS
+    setEditSinkBrandSel(knownBrand ? s.brand : (s.brand ? 'אחר' : ''))
+    const models = knownBrand ? SINK_BRANDS[s.brand].models : []
+    setEditSinkModelSel(knownBrand ? (models.includes(s.modelName) ? s.modelName : (s.modelName ? 'אחר' : '')) : '')
+    const colors = knownBrand ? SINK_BRANDS[s.brand].colors : []
+    setEditSinkColorSel(knownBrand ? (colors.includes(s.color) ? s.color : (s.color ? 'אחר' : '')) : '')
     setEditSinkForm({
       brand: s.brand,
       modelName: s.modelName,
@@ -533,6 +578,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
       color: s.color,
       mountingStyle: s.mountingStyle,
       quantity: String(s.quantity),
+      sinkType: s.sinkType || 'SINGLE',
+      cabinetOpeningCm: s.cabinetOpeningCm ? String(s.cabinetOpeningCm) : '',
       notes: s.notes ?? '',
     })
   }
@@ -544,15 +591,17 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     if (missing.length > 0) { flash(`יש למלא ${missing.join(' ו')}`, false); return }
     setBusy('sink-edit')
     try {
+      const cabinetCm = parseInt(editSinkForm.cabinetOpeningCm) || null
       await axios.put(`/api/v1/orders/${order.id}/sinks/${sinkId}`, {
         ...editSinkForm,
         widthMm: parseInt(editSinkForm.widthMm) || 0,
         heightMm: parseInt(editSinkForm.heightMm) || 0,
         depthMm: parseInt(editSinkForm.depthMm) || 0,
         quantity: parseInt(editSinkForm.quantity) || 1,
+        cabinetOpeningCm: cabinetCm,
       })
       setSinks(list => list.map(s => s.id === sinkId
-        ? { ...editSinkForm, id: sinkId, widthMm: parseInt(editSinkForm.widthMm) || 0, heightMm: parseInt(editSinkForm.heightMm) || 0, depthMm: parseInt(editSinkForm.depthMm) || 0, quantity: parseInt(editSinkForm.quantity) || 1 }
+        ? { ...editSinkForm, id: sinkId, widthMm: parseInt(editSinkForm.widthMm)||0, heightMm: parseInt(editSinkForm.heightMm)||0, depthMm: parseInt(editSinkForm.depthMm)||0, quantity: parseInt(editSinkForm.quantity)||1, cabinetOpeningCm: cabinetCm ?? undefined }
         : s))
       setEditingSinkId(null)
       flash('הכיור עודכן')
@@ -1010,11 +1059,11 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                       <div className="space-y-1.5">
                         {specs.map(s => (
                           <div key={s.id} className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm">
-                            <p className="text-slate-100">{s.marbleModelCode} <span className="text-slate-400">· {s.finishType}</span></p>
+                            <p className="text-slate-100">{s.marbleType}{s.marbleCompany ? ` · ${s.marbleCompany}` : ''} <span className="text-slate-400">· {s.marbleModelCode} · {s.finishType}</span></p>
                             <p className="text-slate-400 text-xs">
                               {Number(s.squareMeters)} מ"ר
                               {s.counterEdgeDetailing && ` · קאנט: ${s.counterEdgeDetailing}`}
-                              {s.waterEdgeRequired && ' · מגבה למים'}
+                              {s.waterEdgeRequired && ' · קאנט מים'}
                               {Number(s.cooktopBaseFee) > 0 && ` · עלות כיריים: ₪${Number(s.cooktopBaseFee).toLocaleString('he-IL')}`}
                             </p>
                             {s.notes && <p className="text-slate-500 text-xs">הערה: {s.notes}</p>}
@@ -1033,10 +1082,10 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                           <div key={s.id} className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm">
                             <p className="text-slate-100">
                               {s.brand} <span className="text-slate-400">· {s.modelName}</span>
-                              {s.quantity > 1 && <span className="text-emerald-400"> × {s.quantity}</span>}
+                              <span className="text-slate-400"> · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
                             </p>
                             <p className="text-slate-400 text-xs">
-                              {s.widthMm}×{s.heightMm}×{s.depthMm} מ"מ · {s.color} · {s.mountingStyle === 'UNDERMOUNT' ? 'הטמנה מתחת' : 'הטמנה שטוחה'}
+                              {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
                             </p>
                             {s.notes && <p className="text-slate-500 text-xs">הערה: {s.notes}</p>}
                           </div>
@@ -1397,22 +1446,38 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 <div key={s.id} className="bg-slate-900 border border-emerald-700 rounded-xl p-4 space-y-3">
                   <p className="text-slate-300 text-sm font-medium">עריכת שיש / אבן</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <SF label="סוג / קוד שיש *" value={editSpecForm.marbleModelCode} onChange={v => setEditSpecForm(f => ({ ...f, marbleModelCode: v }))} />
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">סוג שיש *</label>
+                      <select value={editSpecForm.marbleType} onChange={e => {
+                        const t = e.target.value
+                        setEditSpecForm(f => ({ ...f, marbleType: t, ...(t !== 'קוורץ' ? { waterEdgeRequired: false, cooktopBaseFee: '0' } : {}) }))
+                      }} className={selCls}>
+                        <option value="קוורץ">קוורץ</option>
+                        <option value="פורצלן">פורצלן</option>
+                        <option value="גרניט טבעי">גרניט טבעי</option>
+                      </select>
+                    </div>
+                    <SF label="חברה" value={editSpecForm.marbleCompany} onChange={v => setEditSpecForm(f => ({ ...f, marbleCompany: v }))} />
+                    <SF label="קוד / דגם שיש *" value={editSpecForm.marbleModelCode} onChange={v => setEditSpecForm(f => ({ ...f, marbleModelCode: v }))} />
                     <div className="space-y-1">
                       <label className="text-slate-400 text-xs">סיום פני שטח</label>
                       <select value={editSpecForm.finishType} onChange={e => setEditSpecForm(f => ({ ...f, finishType: e.target.value }))}
-                        className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+                        className={selCls}>
                         {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
                       </select>
                     </div>
                     <SF label='שטח (מ"ר) *' value={editSpecForm.squareMeters} type="number" onChange={v => setEditSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
                     <SF label="קאנט (עיבוי קאנט)" value={editSpecForm.counterEdgeDetailing} onChange={v => setEditSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
-                    <SF label="עלות כיריים (₪)" value={editSpecForm.cooktopBaseFee} type="number" onChange={v => setEditSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
-                    <label className="flex items-center gap-2 cursor-pointer pt-5">
-                      <input type="checkbox" checked={editSpecForm.waterEdgeRequired} onChange={e => setEditSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
-                        className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
-                      <span className="text-slate-300 text-sm">קאנט מים</span>
-                    </label>
+                    {editSpecForm.marbleType === 'קוורץ' && (
+                      <SF label="עלות כיריים (₪)" value={editSpecForm.cooktopBaseFee} type="number" onChange={v => setEditSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
+                    )}
+                    {editSpecForm.marbleType === 'קוורץ' && (
+                      <label className="flex items-center gap-2 cursor-pointer pt-5">
+                        <input type="checkbox" checked={editSpecForm.waterEdgeRequired} onChange={e => setEditSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
+                          className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
+                        <span className="text-slate-300 text-sm">קאנט מים</span>
+                      </label>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <label className="text-slate-400 text-xs">הערה</label>
@@ -1431,13 +1496,15 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               ) : (
                 <div key={s.id} className="bg-slate-900 border border-slate-700 rounded-xl p-4 flex items-start justify-between">
                   <div className="space-y-1">
-                    <p className="text-slate-100 font-medium">{s.marbleModelCode} <span className="text-slate-400 font-normal text-sm">· {s.finishType}</span></p>
+                    <p className="text-slate-100 font-medium">{s.marbleType}{s.marbleCompany ? ` · ${s.marbleCompany}` : ''} <span className="text-slate-400 font-normal text-sm">· {s.marbleModelCode} · {s.finishType}</span></p>
                     <p className="text-emerald-300 text-sm">{s.squareMeters} מ"ר</p>
                     {s.counterEdgeDetailing && <p className="text-slate-400 text-xs">קאנט: {s.counterEdgeDetailing}</p>}
-                    <div className="flex gap-3 text-xs mt-1">
-                      {s.waterEdgeRequired && <span className="text-amber-400">קאנט מים ✓</span>}
-                      {s.cooktopBaseFee > 0 && <span className="text-slate-500">כיריים: ₪{s.cooktopBaseFee}</span>}
-                    </div>
+                    {(s.waterEdgeRequired || s.cooktopBaseFee > 0) && (
+                      <div className="flex gap-3 text-xs mt-1">
+                        {s.waterEdgeRequired && <span className="text-amber-400">קאנט מים ✓</span>}
+                        {s.cooktopBaseFee > 0 && <span className="text-slate-500">כיריים: ₪{s.cooktopBaseFee}</span>}
+                      </div>
+                    )}
                     {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
                   </div>
                   <div className="flex gap-2 shrink-0">
@@ -1452,22 +1519,38 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSpecOnBlur}>
                 <p className="text-slate-300 text-sm font-medium">הוספת שיש / אבן</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <SF label="סוג / קוד שיש *" value={specForm.marbleModelCode} onChange={v => setSpecForm(f => ({ ...f, marbleModelCode: v }))} />
+                  <div className="space-y-1">
+                    <label className="text-slate-400 text-xs">סוג שיש *</label>
+                    <select value={specForm.marbleType} onChange={e => {
+                      const t = e.target.value
+                      setSpecForm(f => ({ ...f, marbleType: t, ...(t !== 'קוורץ' ? { waterEdgeRequired: false, cooktopBaseFee: '0' } : {}) }))
+                    }} className={selCls}>
+                      <option value="קוורץ">קוורץ</option>
+                      <option value="פורצלן">פורצלן</option>
+                      <option value="גרניט טבעי">גרניט טבעי</option>
+                    </select>
+                  </div>
+                  <SF label="חברה" value={specForm.marbleCompany} onChange={v => setSpecForm(f => ({ ...f, marbleCompany: v }))} />
+                  <SF label="קוד / דגם שיש *" value={specForm.marbleModelCode} onChange={v => setSpecForm(f => ({ ...f, marbleModelCode: v }))} />
                   <div className="space-y-1">
                     <label className="text-slate-400 text-xs">סיום פני שטח</label>
                     <select value={specForm.finishType} onChange={e => setSpecForm(f => ({ ...f, finishType: e.target.value }))}
-                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
+                      className={selCls}>
                       {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
                     </select>
                   </div>
                   <SF label='שטח (מ"ר) *' value={specForm.squareMeters} type="number" onChange={v => setSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
                   <SF label="קאנט (עיבוי קאנט)" value={specForm.counterEdgeDetailing} onChange={v => setSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
-                  <SF label="עלות כיריים (₪)" value={specForm.cooktopBaseFee} type="number" onChange={v => setSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
-                  <label className="flex items-center gap-2 cursor-pointer pt-5">
-                    <input type="checkbox" checked={specForm.waterEdgeRequired} onChange={e => setSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
-                      className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
-                    <span className="text-slate-300 text-sm">קאנט מים</span>
-                  </label>
+                  {specForm.marbleType === 'קוורץ' && (
+                    <SF label="עלות כיריים (₪)" value={specForm.cooktopBaseFee} type="number" onChange={v => setSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
+                  )}
+                  {specForm.marbleType === 'קוורץ' && (
+                    <label className="flex items-center gap-2 cursor-pointer pt-5">
+                      <input type="checkbox" checked={specForm.waterEdgeRequired} onChange={e => setSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
+                      <span className="text-slate-300 text-sm">קאנט מים</span>
+                    </label>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <label className="text-slate-400 text-xs">הערה</label>
@@ -1488,20 +1571,89 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 <div key={s.id} className="bg-slate-900 border border-emerald-700 rounded-xl p-4 space-y-3">
                   <p className="text-slate-300 text-sm font-medium">עריכת כיור</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <SF label="מותג *" value={editSinkForm.brand} onChange={v => setEditSinkForm(f => ({ ...f, brand: v }))} />
-                    <SF label="דגם *" value={editSinkForm.modelName} onChange={v => setEditSinkForm(f => ({ ...f, modelName: v }))} />
-                    <SF label="רוחב (מ״מ)" value={editSinkForm.widthMm} type="number" onChange={v => setEditSinkForm(f => ({ ...f, widthMm: v }))} dir="ltr" />
-                    <SF label="עומק (מ״מ)" value={editSinkForm.depthMm} type="number" onChange={v => setEditSinkForm(f => ({ ...f, depthMm: v }))} dir="ltr" />
-                    <SF label="צבע" value={editSinkForm.color} onChange={v => setEditSinkForm(f => ({ ...f, color: v }))} />
+                    {/* Brand */}
                     <div className="space-y-1">
-                      <label className="text-slate-400 text-xs">סוג הטמנה</label>
-                      <select value={editSinkForm.mountingStyle} onChange={e => setEditSinkForm(f => ({ ...f, mountingStyle: e.target.value }))}
-                        className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
-                        <option value="UNDERMOUNT">הטמנה מתחת</option>
-                        <option value="FLUSH_MOUNT">הטמנה שטוחה</option>
+                      <label className="text-slate-400 text-xs">מותג *</label>
+                      <select value={editSinkBrandSel} onChange={e => {
+                        const v = e.target.value; setEditSinkBrandSel(v); setEditSinkModelSel(''); setEditSinkColorSel('')
+                        setEditSinkForm(f => ({ ...f, brand: v !== 'אחר' ? v : '', modelName: '', color: '' }))
+                      }} className={selCls}>
+                        <option value="">— בחר מותג —</option>
+                        <option value="אקוואטופ">אקוואטופ</option>
+                        <option value="BLANCO">BLANCO</option>
+                        <option value="אחר">אחר</option>
+                      </select>
+                      {editSinkBrandSel === 'אחר' && (
+                        <input value={editSinkForm.brand} onChange={e => setEditSinkForm(f => ({ ...f, brand: e.target.value }))}
+                          placeholder="הקלד מותג" className={selCls} />
+                      )}
+                    </div>
+                    {/* Model */}
+                    {editSinkBrandSel && (
+                      <div className="space-y-1">
+                        <label className="text-slate-400 text-xs">דגם *</label>
+                        {editSinkBrandSel !== 'אחר' ? (
+                          <>
+                            <select value={editSinkModelSel} onChange={e => {
+                              const v = e.target.value; setEditSinkModelSel(v)
+                              setEditSinkForm(f => ({ ...f, modelName: v !== 'אחר' ? v : '' }))
+                            }} className={selCls}>
+                              <option value="">— בחר דגם —</option>
+                              {SINK_BRANDS[editSinkBrandSel]?.models.map(m => <option key={m} value={m}>{m}</option>)}
+                              <option value="אחר">אחר</option>
+                            </select>
+                            {editSinkModelSel === 'אחר' && (
+                              <input value={editSinkForm.modelName} onChange={e => setEditSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                                placeholder="הקלד דגם" className={selCls} />
+                            )}
+                          </>
+                        ) : (
+                          <input value={editSinkForm.modelName} onChange={e => setEditSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                            placeholder="הקלד דגם" className={selCls} />
+                        )}
+                      </div>
+                    )}
+                    {/* Color */}
+                    {editSinkBrandSel && (
+                      <div className="space-y-1">
+                        <label className="text-slate-400 text-xs">צבע</label>
+                        {editSinkBrandSel !== 'אחר' ? (
+                          <>
+                            <select value={editSinkColorSel} onChange={e => {
+                              const v = e.target.value; setEditSinkColorSel(v)
+                              setEditSinkForm(f => ({ ...f, color: v !== 'אחר' ? v : '' }))
+                            }} className={selCls}>
+                              <option value="">— בחר צבע —</option>
+                              {SINK_BRANDS[editSinkBrandSel]?.colors.map(c => <option key={c} value={c}>{c}</option>)}
+                              <option value="אחר">אחר</option>
+                            </select>
+                            {editSinkColorSel === 'אחר' && (
+                              <input value={editSinkForm.color} onChange={e => setEditSinkForm(f => ({ ...f, color: e.target.value }))}
+                                placeholder="הקלד צבע" className={selCls} />
+                            )}
+                          </>
+                        ) : (
+                          <input value={editSinkForm.color} onChange={e => setEditSinkForm(f => ({ ...f, color: e.target.value }))}
+                            placeholder="הקלד צבע" className={selCls} />
+                        )}
+                      </div>
+                    )}
+                    {/* Type */}
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">סוג</label>
+                      <select value={editSinkForm.sinkType} onChange={e => setEditSinkForm(f => ({ ...f, sinkType: e.target.value }))} className={selCls}>
+                        <option value="SINGLE">יחיד</option>
+                        <option value="DOUBLE">כפול</option>
                       </select>
                     </div>
-                    <SF label="כמות" value={editSinkForm.quantity} type="number" onChange={v => setEditSinkForm(f => ({ ...f, quantity: v }))} dir="ltr" />
+                    {/* Cabinet opening */}
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">פתח ארון</label>
+                      <select value={editSinkForm.cabinetOpeningCm} onChange={e => setEditSinkForm(f => ({ ...f, cabinetOpeningCm: e.target.value }))} className={selCls}>
+                        <option value="">— בחר —</option>
+                        {CABINET_OPENINGS.map(v => <option key={v} value={String(v)}>עד {v} ס"מ</option>)}
+                      </select>
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <label className="text-slate-400 text-xs">הערה</label>
@@ -1522,10 +1674,11 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                   <div className="space-y-1">
                     <p className="text-slate-100 font-medium">
                       {s.brand} <span className="text-slate-400">· {s.modelName}</span>
-                      {s.quantity > 1 && <span className="text-emerald-400"> × {s.quantity}</span>}
+                      <span className="text-slate-400"> · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
                     </p>
-                    <p className="text-slate-400 text-sm">{s.widthMm}×{s.heightMm}×{s.depthMm} מ"מ · {s.color}</p>
-                    <p className="text-slate-500 text-xs">{s.mountingStyle === 'UNDERMOUNT' ? 'הטמנה מתחת' : 'הטמנה שטוחה'}</p>
+                    <p className="text-slate-400 text-sm">
+                      {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
+                    </p>
                     {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
                   </div>
                   <div className="flex gap-2 shrink-0">
@@ -1540,20 +1693,89 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSinkOnBlur}>
                 <p className="text-slate-300 text-sm font-medium">הוספת כיור</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <SF label="מותג *" value={sinkForm.brand} onChange={v => setSinkForm(f => ({ ...f, brand: v }))} />
-                  <SF label="דגם *" value={sinkForm.modelName} onChange={v => setSinkForm(f => ({ ...f, modelName: v }))} />
-                  <SF label="רוחב (מ״מ)" value={sinkForm.widthMm} type="number" onChange={v => setSinkForm(f => ({ ...f, widthMm: v }))} dir="ltr" />
-                  <SF label="עומק (מ״מ)" value={sinkForm.depthMm} type="number" onChange={v => setSinkForm(f => ({ ...f, depthMm: v }))} dir="ltr" />
-                  <SF label="צבע" value={sinkForm.color} onChange={v => setSinkForm(f => ({ ...f, color: v }))} />
+                  {/* Brand */}
                   <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">סוג הטמנה</label>
-                    <select value={sinkForm.mountingStyle} onChange={e => setSinkForm(f => ({ ...f, mountingStyle: e.target.value }))}
-                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500">
-                      <option value="UNDERMOUNT">הטמנה מתחת</option>
-                      <option value="FLUSH_MOUNT">הטמנה שטוחה</option>
+                    <label className="text-slate-400 text-xs">מותג *</label>
+                    <select value={sinkBrandSel} onChange={e => {
+                      const v = e.target.value; setSinkBrandSel(v); setSinkModelSel(''); setSinkColorSel('')
+                      setSinkForm(f => ({ ...f, brand: v !== 'אחר' ? v : '', modelName: '', color: '' }))
+                    }} className={selCls}>
+                      <option value="">— בחר מותג —</option>
+                      <option value="אקוואטופ">אקוואטופ</option>
+                      <option value="BLANCO">BLANCO</option>
+                      <option value="אחר">אחר</option>
+                    </select>
+                    {sinkBrandSel === 'אחר' && (
+                      <input value={sinkForm.brand} onChange={e => setSinkForm(f => ({ ...f, brand: e.target.value }))}
+                        placeholder="הקלד מותג" className={selCls} />
+                    )}
+                  </div>
+                  {/* Model */}
+                  {sinkBrandSel && (
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">דגם *</label>
+                      {sinkBrandSel !== 'אחר' ? (
+                        <>
+                          <select value={sinkModelSel} onChange={e => {
+                            const v = e.target.value; setSinkModelSel(v)
+                            setSinkForm(f => ({ ...f, modelName: v !== 'אחר' ? v : '' }))
+                          }} className={selCls}>
+                            <option value="">— בחר דגם —</option>
+                            {SINK_BRANDS[sinkBrandSel]?.models.map(m => <option key={m} value={m}>{m}</option>)}
+                            <option value="אחר">אחר</option>
+                          </select>
+                          {sinkModelSel === 'אחר' && (
+                            <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                              placeholder="הקלד דגם" className={selCls} />
+                          )}
+                        </>
+                      ) : (
+                        <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                          placeholder="הקלד דגם" className={selCls} />
+                      )}
+                    </div>
+                  )}
+                  {/* Color */}
+                  {sinkBrandSel && (
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">צבע</label>
+                      {sinkBrandSel !== 'אחר' ? (
+                        <>
+                          <select value={sinkColorSel} onChange={e => {
+                            const v = e.target.value; setSinkColorSel(v)
+                            setSinkForm(f => ({ ...f, color: v !== 'אחר' ? v : '' }))
+                          }} className={selCls}>
+                            <option value="">— בחר צבע —</option>
+                            {SINK_BRANDS[sinkBrandSel]?.colors.map(c => <option key={c} value={c}>{c}</option>)}
+                            <option value="אחר">אחר</option>
+                          </select>
+                          {sinkColorSel === 'אחר' && (
+                            <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
+                              placeholder="הקלד צבע" className={selCls} />
+                          )}
+                        </>
+                      ) : (
+                        <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
+                          placeholder="הקלד צבע" className={selCls} />
+                      )}
+                    </div>
+                  )}
+                  {/* Type */}
+                  <div className="space-y-1">
+                    <label className="text-slate-400 text-xs">סוג</label>
+                    <select value={sinkForm.sinkType} onChange={e => setSinkForm(f => ({ ...f, sinkType: e.target.value }))} className={selCls}>
+                      <option value="SINGLE">יחיד</option>
+                      <option value="DOUBLE">כפול</option>
                     </select>
                   </div>
-                  <SF label="כמות" value={sinkForm.quantity} type="number" onChange={v => setSinkForm(f => ({ ...f, quantity: v }))} dir="ltr" />
+                  {/* Cabinet opening */}
+                  <div className="space-y-1">
+                    <label className="text-slate-400 text-xs">פתח ארון</label>
+                    <select value={sinkForm.cabinetOpeningCm} onChange={e => setSinkForm(f => ({ ...f, cabinetOpeningCm: e.target.value }))} className={selCls}>
+                      <option value="">— בחר —</option>
+                      {CABINET_OPENINGS.map(v => <option key={v} value={String(v)}>עד {v} ס"מ</option>)}
+                    </select>
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-slate-400 text-xs">הערה</label>

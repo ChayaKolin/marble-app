@@ -47,6 +47,14 @@ public class SinkSpecification {
     @Column(name = "quantity", nullable = false)
     private int quantity = 1;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "sink_type", nullable = false)
+    private SinkType sinkType = SinkType.SINGLE;
+
+    @Column(name = "cabinet_opening_cm")
+    private Integer cabinetOpeningCm;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 }

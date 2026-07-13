@@ -25,16 +25,20 @@ public class MaterialSpecController {
     @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN_OWNER','ROLE_FACTORY_MANAGER')")
     public ResponseEntity<List<Map<String, Object>>> list(@PathVariable UUID orderId) {
         return ResponseEntity.ok(
-            repo.findByOrderId(orderId).stream().map(m -> Map.<String,Object>of(
-                "id", m.getId(),
-                "marbleModelCode", m.getMarbleModelCode(),
-                "finishType", m.getFinishType(),
-                "squareMeters", m.getSquareMeters(),
-                "counterEdgeDetailing", m.getCounterEdgeDetailing() != null ? m.getCounterEdgeDetailing() : "",
-                "waterEdgeRequired", m.isWaterEdgeRequired(),
-                "cooktopBaseFee", m.getCooktopBaseFee(),
-                "notes", m.getNotes() != null ? m.getNotes() : ""
-            )).toList()
+            repo.findByOrderId(orderId).stream().map(m -> {
+                var map = new java.util.LinkedHashMap<String, Object>();
+                map.put("id", m.getId());
+                map.put("marbleType", m.getMarbleType() != null ? m.getMarbleType() : "קוורץ");
+                map.put("marbleCompany", m.getMarbleCompany() != null ? m.getMarbleCompany() : "");
+                map.put("marbleModelCode", m.getMarbleModelCode());
+                map.put("finishType", m.getFinishType());
+                map.put("squareMeters", m.getSquareMeters());
+                map.put("counterEdgeDetailing", m.getCounterEdgeDetailing() != null ? m.getCounterEdgeDetailing() : "");
+                map.put("waterEdgeRequired", m.isWaterEdgeRequired());
+                map.put("cooktopBaseFee", m.getCooktopBaseFee());
+                map.put("notes", m.getNotes() != null ? m.getNotes() : "");
+                return (Map<String, Object>) map;
+            }).toList()
         );
     }
 
@@ -53,6 +57,9 @@ public class MaterialSpecController {
 
         MaterialSpecification spec = new MaterialSpecification();
         spec.setOrder(order);
+        String marbleType = (String) body.getOrDefault("marbleType", "קוורץ");
+        spec.setMarbleType(marbleType != null && !marbleType.isBlank() ? marbleType : "קוורץ");
+        spec.setMarbleCompany((String) body.getOrDefault("marbleCompany", null));
         spec.setMarbleModelCode(marbleModelCode);
         spec.setFinishType((String) body.get("finishType"));
         spec.setSquareMeters(squareMeters);
@@ -80,6 +87,9 @@ public class MaterialSpecController {
 
         BigDecimal squareMeters = parseDecimal(body.get("squareMeters"), "שטח (מ\"ר)", true);
 
+        String marbleTypeU = (String) body.getOrDefault("marbleType", "קוורץ");
+        spec.setMarbleType(marbleTypeU != null && !marbleTypeU.isBlank() ? marbleTypeU : "קוורץ");
+        spec.setMarbleCompany((String) body.getOrDefault("marbleCompany", null));
         spec.setMarbleModelCode(marbleModelCode);
         spec.setFinishType((String) body.get("finishType"));
         spec.setSquareMeters(squareMeters);

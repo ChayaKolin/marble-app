@@ -46,14 +46,16 @@ export default function LayoutApprovalSignature({ orderId, layoutDocumentUrl, ma
           {materialSpecs.map((s, i) => (
             <div key={`mat-${i}`} className="space-y-1 pb-2 border-b border-slate-800 last:border-0 last:pb-0">
               <p className="text-slate-100 text-sm font-medium">
-                {s.marbleModelCode} <span className="text-slate-400 font-normal">· {s.finishType}</span>
+                {s.marbleType}{s.marbleCompany ? ` · ${s.marbleCompany}` : ''} <span className="text-slate-400 font-normal">· {s.marbleModelCode} · {s.finishType}</span>
               </p>
               <p className="text-emerald-300 text-sm">{s.squareMeters} מ"ר</p>
               {s.counterEdgeDetailing && <p className="text-slate-400 text-xs">קאנט: {s.counterEdgeDetailing}</p>}
-              <div className="flex gap-3 text-xs">
-                {s.waterEdgeRequired && <span className="text-amber-400">קאנט מים ✓</span>}
-                {s.cooktopBaseFee > 0 && <span className="text-slate-500">כיריים: ₪{s.cooktopBaseFee}</span>}
-              </div>
+              {(s.waterEdgeRequired || Number(s.cooktopBaseFee) > 0) && (
+                <div className="flex gap-3 text-xs">
+                  {s.waterEdgeRequired && <span className="text-amber-400">קאנט מים ✓</span>}
+                  {Number(s.cooktopBaseFee) > 0 && <span className="text-slate-500">כיריים: ₪{s.cooktopBaseFee}</span>}
+                </div>
+              )}
               {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
             </div>
           ))}
@@ -62,10 +64,11 @@ export default function LayoutApprovalSignature({ orderId, layoutDocumentUrl, ma
             <div key={`sink-${i}`} className="space-y-1 pb-2 border-b border-slate-800 last:border-0 last:pb-0">
               <p className="text-slate-100 text-sm font-medium">
                 {s.brand} <span className="text-slate-400 font-normal">· {s.modelName}</span>
-                {s.quantity > 1 && <span className="text-emerald-400"> × {s.quantity}</span>}
+                <span className="text-slate-400 font-normal"> · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
               </p>
-              <p className="text-slate-400 text-xs">{s.widthMm}×{s.heightMm}×{s.depthMm} מ"מ · {s.color}</p>
-              <p className="text-slate-500 text-xs">{s.mountingStyle === 'UNDERMOUNT' ? 'הטמנה מתחת' : 'הטמנה שטוחה'}</p>
+              <p className="text-slate-400 text-xs">
+                {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
+              </p>
               {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
             </div>
           ))}

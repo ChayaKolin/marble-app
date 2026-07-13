@@ -2,6 +2,7 @@ package com.kostone.marble.dto.portal;
 
 import com.kostone.marble.domain.order.SinkMountStyle;
 import com.kostone.marble.domain.order.SinkSpecification;
+import com.kostone.marble.domain.order.SinkType;
 
 public record PortalSinkSpec(
         String brand,
@@ -12,6 +13,8 @@ public record PortalSinkSpec(
         String color,
         SinkMountStyle mountingStyle,
         int quantity,
+        SinkType sinkType,
+        Integer cabinetOpeningCm,
         String notes
 ) {
     public static PortalSinkSpec from(SinkSpecification spec) {
@@ -24,6 +27,8 @@ public record PortalSinkSpec(
                 spec.getColor(),
                 spec.getMountingStyle(),
                 spec.getQuantity(),
+                spec.getSinkType() != null ? spec.getSinkType() : SinkType.SINGLE,
+                spec.getCabinetOpeningCm(),
                 spec.getNotes()
         );
     }

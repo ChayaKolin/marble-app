@@ -21,18 +21,22 @@ public class SinkSpecController {
     @PreAuthorize("hasAnyAuthority('ROLE_SUPER_ADMIN_OWNER','ROLE_FACTORY_MANAGER')")
     public ResponseEntity<List<Map<String, Object>>> list(@PathVariable UUID orderId) {
         return ResponseEntity.ok(
-            repo.findByOrderId(orderId).stream().map(s -> Map.<String,Object>of(
-                "id", s.getId(),
-                "brand", s.getBrand(),
-                "modelName", s.getModelName(),
-                "widthMm", s.getWidthMm(),
-                "heightMm", s.getHeightMm(),
-                "depthMm", s.getDepthMm(),
-                "color", s.getColor(),
-                "mountingStyle", s.getMountingStyle(),
-                "quantity", s.getQuantity(),
-                "notes", s.getNotes() != null ? s.getNotes() : ""
-            )).toList()
+            repo.findByOrderId(orderId).stream().map(s -> {
+                var m = new LinkedHashMap<String, Object>();
+                m.put("id", s.getId());
+                m.put("brand", s.getBrand());
+                m.put("modelName", s.getModelName());
+                m.put("widthMm", s.getWidthMm());
+                m.put("heightMm", s.getHeightMm());
+                m.put("depthMm", s.getDepthMm());
+                m.put("color", s.getColor());
+                m.put("mountingStyle", s.getMountingStyle());
+                m.put("quantity", s.getQuantity());
+                m.put("sinkType", s.getSinkType() != null ? s.getSinkType().name() : "SINGLE");
+                m.put("cabinetOpeningCm", s.getCabinetOpeningCm() != null ? s.getCabinetOpeningCm() : 0);
+                m.put("notes", s.getNotes() != null ? s.getNotes() : "");
+                return (Map<String, Object>) m;
+            }).toList()
         );
     }
 
@@ -53,6 +57,8 @@ public class SinkSpecController {
         sink.setColor(str(body, "color", ""));
         sink.setMountingStyle(mountingStyle(body));
         sink.setQuantity(Math.max(1, intVal(body, "quantity", 1)));
+        sink.setSinkType(sinkType(body));
+        sink.setCabinetOpeningCm(intValNullable(body, "cabinetOpeningCm"));
         sink.setNotes(str(body, "notes", null));
 
         repo.save(sink);
@@ -75,6 +81,8 @@ public class SinkSpecController {
         sink.setColor(str(body, "color", ""));
         sink.setMountingStyle(mountingStyle(body));
         sink.setQuantity(Math.max(1, intVal(body, "quantity", 1)));
+        sink.setSinkType(sinkType(body));
+        sink.setCabinetOpeningCm(intValNullable(body, "cabinetOpeningCm"));
         sink.setNotes(str(body, "notes", null));
 
         repo.save(sink);
@@ -95,8 +103,17 @@ public class SinkSpecController {
     private int intVal(Map<String, Object> m, String k, int def) {
         Object v = m.get(k); try { return v != null ? Integer.parseInt(v.toString()) : def; } catch (Exception e) { return def; }
     }
+    private Integer intValNullable(Map<String, Object> m, String k) {
+        Object v = m.get(k);
+        try { int val = v != null ? Integer.parseInt(v.toString()) : 0; return val > 0 ? val : null; }
+        catch (Exception e) { return null; }
+    }
     private SinkMountStyle mountingStyle(Map<String, Object> m) {
         try { return SinkMountStyle.valueOf(str(m, "mountingStyle", "UNDERMOUNT")); }
         catch (Exception e) { return SinkMountStyle.UNDERMOUNT; }
+    }
+    private SinkType sinkType(Map<String, Object> m) {
+        try { return SinkType.valueOf(str(m, "sinkType", "SINGLE")); }
+        catch (Exception e) { return SinkType.SINGLE; }
     }
 }
