@@ -140,6 +140,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   const [editSinkModelSel, setEditSinkModelSel] = useState('')
   const [editSinkColorSel, setEditSinkColorSel] = useState('')
   const [specsTab, setSpecsTab] = useState<'marble' | 'sinks'>('marble')
+  const [showSpecForm, setShowSpecForm] = useState(false)
+  const [showSinkForm, setShowSinkForm] = useState(false)
 
   const photoRef   = useRef<HTMLInputElement>(null)
   const measureRef = useRef<HTMLInputElement>(null)
@@ -478,6 +480,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
       }])
       setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' })
       setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel('')
+      setShowSinkForm(false)
       flash('כיור נוסף')
     } catch { flash('שגיאה', false) }
     finally { setBusy('') }
@@ -499,6 +502,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
       })
       setSpecs(s => [...s, { ...specForm, id: r.data.id, squareMeters: parseFloat(specForm.squareMeters), cooktopBaseFee: cooktopFee, waterEdgeRequired: waterEdge }])
       setSpecForm({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
+      setShowSpecForm(false)
       flash('מפרט נוסף')
     } catch (e: any) { flash(e?.response?.data?.detail || 'שגיאה בשמירת המפרט', false) }
     finally { setBusy('') }
@@ -529,9 +533,13 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     e.preventDefault()
     if (newTab === 'sinks' && specForm.marbleModelCode.trim() && parseFloat(specForm.squareMeters) > 0 && busy !== 'spec') {
       addSpec()
+    } else if (newTab === 'sinks') {
+      setShowSpecForm(false)
     }
     if (newTab === 'marble' && sinkForm.brand.trim() && sinkForm.modelName.trim() && busy !== 'sink') {
       addSink()
+    } else if (newTab === 'marble') {
+      setShowSinkForm(false)
     }
     setSpecsTab(newTab)
   }
@@ -1556,51 +1564,64 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 </div>
               ))}
 
-              <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSpecOnBlur}>
-                <p className="text-slate-300 text-sm font-medium">הוספת שיש / אבן</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">סוג שיש *</label>
-                    <select value={specForm.marbleType} onChange={e => {
-                      const t = e.target.value
-                      setSpecForm(f => ({ ...f, marbleType: t, ...(t !== 'קוורץ' ? { waterEdgeRequired: false, cooktopBaseFee: '0' } : {}) }))
-                    }} className={selCls}>
-                      <option value="קוורץ">קוורץ</option>
-                      <option value="פורצלן">פורצלן</option>
-                      <option value="גרניט טבעי">גרניט טבעי</option>
-                    </select>
+              {showSpecForm ? (
+                <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSpecOnBlur}>
+                  <p className="text-slate-300 text-sm font-medium">הוספת שיש / אבן</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">סוג שיש *</label>
+                      <select value={specForm.marbleType} onChange={e => {
+                        const t = e.target.value
+                        setSpecForm(f => ({ ...f, marbleType: t, ...(t !== 'קוורץ' ? { waterEdgeRequired: false, cooktopBaseFee: '0' } : {}) }))
+                      }} className={selCls}>
+                        <option value="קוורץ">קוורץ</option>
+                        <option value="פורצלן">פורצלן</option>
+                        <option value="גרניט טבעי">גרניט טבעי</option>
+                      </select>
+                    </div>
+                    <SF label="חברה" value={specForm.marbleCompany} onChange={v => setSpecForm(f => ({ ...f, marbleCompany: v }))} />
+                    <SF label="קוד / דגם שיש *" value={specForm.marbleModelCode} onChange={v => setSpecForm(f => ({ ...f, marbleModelCode: v }))} />
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">סיום פני שטח</label>
+                      <select value={specForm.finishType} onChange={e => setSpecForm(f => ({ ...f, finishType: e.target.value }))}
+                        className={selCls}>
+                        {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
+                      </select>
+                    </div>
+                    <SF label='שטח (מ"ר) *' value={specForm.squareMeters} type="number" onChange={v => setSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
+                    <SF label="קאנט (עיבוי קאנט)" value={specForm.counterEdgeDetailing} onChange={v => setSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
+                    {specForm.marbleType === 'קוורץ' && (
+                      <SF label="עלות כיריים (₪)" value={specForm.cooktopBaseFee} type="number" onChange={v => setSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
+                    )}
+                    {specForm.marbleType === 'קוורץ' && (
+                      <label className="flex items-center gap-2 cursor-pointer pt-5">
+                        <input type="checkbox" checked={specForm.waterEdgeRequired} onChange={e => setSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
+                          className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
+                        <span className="text-slate-300 text-sm">קאנט מים</span>
+                      </label>
+                    )}
                   </div>
-                  <SF label="חברה" value={specForm.marbleCompany} onChange={v => setSpecForm(f => ({ ...f, marbleCompany: v }))} />
-                  <SF label="קוד / דגם שיש *" value={specForm.marbleModelCode} onChange={v => setSpecForm(f => ({ ...f, marbleModelCode: v }))} />
                   <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">סיום פני שטח</label>
-                    <select value={specForm.finishType} onChange={e => setSpecForm(f => ({ ...f, finishType: e.target.value }))}
-                      className={selCls}>
-                      {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
-                    </select>
+                    <label className="text-slate-400 text-xs">הערה</label>
+                    <textarea value={specForm.notes} onChange={e => setSpecForm(f => ({ ...f, notes: e.target.value }))} rows={2}
+                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 resize-none" />
                   </div>
-                  <SF label='שטח (מ"ר) *' value={specForm.squareMeters} type="number" onChange={v => setSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
-                  <SF label="קאנט (עיבוי קאנט)" value={specForm.counterEdgeDetailing} onChange={v => setSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
-                  {specForm.marbleType === 'קוורץ' && (
-                    <SF label="עלות כיריים (₪)" value={specForm.cooktopBaseFee} type="number" onChange={v => setSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
-                  )}
-                  {specForm.marbleType === 'קוורץ' && (
-                    <label className="flex items-center gap-2 cursor-pointer pt-5">
-                      <input type="checkbox" checked={specForm.waterEdgeRequired} onChange={e => setSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
-                        className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
-                      <span className="text-slate-300 text-sm">קאנט מים</span>
-                    </label>
-                  )}
+                  <div className="flex gap-2">
+                    <button onClick={addSpec} disabled={busy === 'spec'}
+                      className="flex-1 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                      {busy === 'spec' ? 'שומר...' : 'הוסף'}
+                    </button>
+                    <button onClick={() => { setSpecForm({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' }); setShowSpecForm(false) }}
+                      disabled={busy === 'spec'}
+                      className="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition-colors">ביטול</button>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-slate-400 text-xs">הערה</label>
-                  <textarea value={specForm.notes} onChange={e => setSpecForm(f => ({ ...f, notes: e.target.value }))} rows={2}
-                    className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 resize-none" />
-                </div>
-                <p className="text-center text-xs text-slate-500">
-                  {busy === 'spec' ? 'שומר...' : 'יישמר עם יציאה מהטופס (כשמגדירים סוג שיש ושטח)'}
-                </p>
-              </div>
+              ) : (
+                <button onClick={() => setShowSpecForm(true)}
+                  className="w-full py-2.5 rounded-xl border border-dashed border-slate-700 hover:border-emerald-600 text-slate-500 hover:text-emerald-400 text-sm transition-colors">
+                  + הוסף שיש / אבן
+                </button>
+              )}
             </div>
           )}
 
@@ -1730,102 +1751,115 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 </div>
               ))}
 
-              <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSinkOnBlur}>
-                <p className="text-slate-300 text-sm font-medium">הוספת כיור</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Brand */}
-                  <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">מותג *</label>
-                    <select value={sinkBrandSel} onChange={e => {
-                      const v = e.target.value; setSinkBrandSel(v); setSinkModelSel(''); setSinkColorSel('')
-                      setSinkForm(f => ({ ...f, brand: v !== 'אחר' ? v : '', modelName: '', color: '' }))
-                    }} className={selCls}>
-                      <option value="">— בחר מותג —</option>
-                      <option value="אקוואטופ">אקוואטופ</option>
-                      <option value="BLANCO">BLANCO</option>
-                      <option value="אחר">אחר</option>
-                    </select>
-                    {sinkBrandSel === 'אחר' && (
-                      <input value={sinkForm.brand} onChange={e => setSinkForm(f => ({ ...f, brand: e.target.value }))}
-                        placeholder="הקלד מותג" className={selCls} />
+              {showSinkForm ? (
+                <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3" onBlur={tryAddSinkOnBlur}>
+                  <p className="text-slate-300 text-sm font-medium">הוספת כיור</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Brand */}
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">מותג *</label>
+                      <select value={sinkBrandSel} onChange={e => {
+                        const v = e.target.value; setSinkBrandSel(v); setSinkModelSel(''); setSinkColorSel('')
+                        setSinkForm(f => ({ ...f, brand: v !== 'אחר' ? v : '', modelName: '', color: '' }))
+                      }} className={selCls}>
+                        <option value="">— בחר מותג —</option>
+                        <option value="אקוואטופ">אקוואטופ</option>
+                        <option value="BLANCO">BLANCO</option>
+                        <option value="אחר">אחר</option>
+                      </select>
+                      {sinkBrandSel === 'אחר' && (
+                        <input value={sinkForm.brand} onChange={e => setSinkForm(f => ({ ...f, brand: e.target.value }))}
+                          placeholder="הקלד מותג" className={selCls} />
+                      )}
+                    </div>
+                    {/* Model */}
+                    {sinkBrandSel && (
+                      <div className="space-y-1">
+                        <label className="text-slate-400 text-xs">דגם *</label>
+                        {sinkBrandSel !== 'אחר' ? (
+                          <>
+                            <select value={sinkModelSel} onChange={e => {
+                              const v = e.target.value; setSinkModelSel(v)
+                              setSinkForm(f => ({ ...f, modelName: v !== 'אחר' ? v : '' }))
+                            }} className={selCls}>
+                              <option value="">— בחר דגם —</option>
+                              {SINK_BRANDS[sinkBrandSel]?.models.map(m => <option key={m} value={m}>{m}</option>)}
+                              <option value="אחר">אחר</option>
+                            </select>
+                            {sinkModelSel === 'אחר' && (
+                              <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                                placeholder="הקלד דגם" className={selCls} />
+                            )}
+                          </>
+                        ) : (
+                          <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
+                            placeholder="הקלד דגם" className={selCls} />
+                        )}
+                      </div>
                     )}
-                  </div>
-                  {/* Model */}
-                  {sinkBrandSel && (
+                    {/* Color */}
+                    {sinkBrandSel && (
+                      <div className="space-y-1">
+                        <label className="text-slate-400 text-xs">צבע</label>
+                        {sinkBrandSel !== 'אחר' ? (
+                          <>
+                            <select value={sinkColorSel} onChange={e => {
+                              const v = e.target.value; setSinkColorSel(v)
+                              setSinkForm(f => ({ ...f, color: v !== 'אחר' ? v : '' }))
+                            }} className={selCls}>
+                              <option value="">— בחר צבע —</option>
+                              {SINK_BRANDS[sinkBrandSel]?.colors.map(c => <option key={c} value={c}>{c}</option>)}
+                              <option value="אחר">אחר</option>
+                            </select>
+                            {sinkColorSel === 'אחר' && (
+                              <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
+                                placeholder="הקלד צבע" className={selCls} />
+                            )}
+                          </>
+                        ) : (
+                          <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
+                            placeholder="הקלד צבע" className={selCls} />
+                        )}
+                      </div>
+                    )}
+                    {/* Type */}
                     <div className="space-y-1">
-                      <label className="text-slate-400 text-xs">דגם *</label>
-                      {sinkBrandSel !== 'אחר' ? (
-                        <>
-                          <select value={sinkModelSel} onChange={e => {
-                            const v = e.target.value; setSinkModelSel(v)
-                            setSinkForm(f => ({ ...f, modelName: v !== 'אחר' ? v : '' }))
-                          }} className={selCls}>
-                            <option value="">— בחר דגם —</option>
-                            {SINK_BRANDS[sinkBrandSel]?.models.map(m => <option key={m} value={m}>{m}</option>)}
-                            <option value="אחר">אחר</option>
-                          </select>
-                          {sinkModelSel === 'אחר' && (
-                            <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
-                              placeholder="הקלד דגם" className={selCls} />
-                          )}
-                        </>
-                      ) : (
-                        <input value={sinkForm.modelName} onChange={e => setSinkForm(f => ({ ...f, modelName: e.target.value }))}
-                          placeholder="הקלד דגם" className={selCls} />
-                      )}
+                      <label className="text-slate-400 text-xs">סוג</label>
+                      <select value={sinkForm.sinkType} onChange={e => setSinkForm(f => ({ ...f, sinkType: e.target.value }))} className={selCls}>
+                        <option value="SINGLE">יחיד</option>
+                        <option value="DOUBLE">כפול</option>
+                      </select>
                     </div>
-                  )}
-                  {/* Color */}
-                  {sinkBrandSel && (
+                    {/* Cabinet opening */}
                     <div className="space-y-1">
-                      <label className="text-slate-400 text-xs">צבע</label>
-                      {sinkBrandSel !== 'אחר' ? (
-                        <>
-                          <select value={sinkColorSel} onChange={e => {
-                            const v = e.target.value; setSinkColorSel(v)
-                            setSinkForm(f => ({ ...f, color: v !== 'אחר' ? v : '' }))
-                          }} className={selCls}>
-                            <option value="">— בחר צבע —</option>
-                            {SINK_BRANDS[sinkBrandSel]?.colors.map(c => <option key={c} value={c}>{c}</option>)}
-                            <option value="אחר">אחר</option>
-                          </select>
-                          {sinkColorSel === 'אחר' && (
-                            <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
-                              placeholder="הקלד צבע" className={selCls} />
-                          )}
-                        </>
-                      ) : (
-                        <input value={sinkForm.color} onChange={e => setSinkForm(f => ({ ...f, color: e.target.value }))}
-                          placeholder="הקלד צבע" className={selCls} />
-                      )}
+                      <label className="text-slate-400 text-xs">פתח ארון</label>
+                      <select value={sinkForm.cabinetOpeningCm} onChange={e => setSinkForm(f => ({ ...f, cabinetOpeningCm: e.target.value }))} className={selCls}>
+                        <option value="">— בחר —</option>
+                        {CABINET_OPENINGS.map(v => <option key={v} value={String(v)}>עד {v} ס"מ</option>)}
+                      </select>
                     </div>
-                  )}
-                  {/* Type */}
-                  <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">סוג</label>
-                    <select value={sinkForm.sinkType} onChange={e => setSinkForm(f => ({ ...f, sinkType: e.target.value }))} className={selCls}>
-                      <option value="SINGLE">יחיד</option>
-                      <option value="DOUBLE">כפול</option>
-                    </select>
                   </div>
-                  {/* Cabinet opening */}
                   <div className="space-y-1">
-                    <label className="text-slate-400 text-xs">פתח ארון</label>
-                    <select value={sinkForm.cabinetOpeningCm} onChange={e => setSinkForm(f => ({ ...f, cabinetOpeningCm: e.target.value }))} className={selCls}>
-                      <option value="">— בחר —</option>
-                      {CABINET_OPENINGS.map(v => <option key={v} value={String(v)}>עד {v} ס"מ</option>)}
-                    </select>
+                    <label className="text-slate-400 text-xs">הערה</label>
+                    <textarea value={sinkForm.notes} onChange={e => setSinkForm(f => ({ ...f, notes: e.target.value }))} rows={2}
+                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 resize-none" />
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={addSink} disabled={busy === 'sink'}
+                      className="flex-1 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                      {busy === 'sink' ? 'שומר...' : 'הוסף'}
+                    </button>
+                    <button onClick={() => { setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' }); setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel(''); setShowSinkForm(false) }}
+                      disabled={busy === 'sink'}
+                      className="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition-colors">ביטול</button>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-slate-400 text-xs">הערה</label>
-                  <textarea value={sinkForm.notes} onChange={e => setSinkForm(f => ({ ...f, notes: e.target.value }))} rows={2}
-                    className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 resize-none" />
-                </div>
-                <p className="text-center text-xs text-slate-500">
-                  {busy === 'sink' ? 'שומר...' : 'יישמר עם יציאה מהטופס (כשמגדירים מותג ודגם)'}
-                </p>
-              </div>
+              ) : (
+                <button onClick={() => setShowSinkForm(true)}
+                  className="w-full py-2.5 rounded-xl border border-dashed border-slate-700 hover:border-emerald-600 text-slate-500 hover:text-emerald-400 text-sm transition-colors">
+                  + הוסף כיור
+                </button>
+              )}
             </div>
           )}
         </div>
