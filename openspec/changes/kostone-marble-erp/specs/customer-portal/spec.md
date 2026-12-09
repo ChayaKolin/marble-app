@@ -58,3 +58,17 @@ The pre-measurement disclaimer form (`PRE_MEASUREMENT_DISCLAIMER` signature at `
 #### Scenario: No deposit recorded yet
 - **WHEN** a customer opens the pre-measurement disclaimer signing screen but no tier-1 milestone has been recorded
 - **THEN** the deposit block is not shown; the customer signs only the measurement disclaimer text
+
+### Requirement: Portal shows complete customer and project details
+The customer portal SHALL show the customer's name, phone, email, architect and architect phone (when present), delivery address, order amount, crane requirement, and elevator dimensions (when entered), together with the order specifications.
+
+#### Scenario: Customer reviews all project details
+- **WHEN** a customer opens an order in the portal
+- **THEN** the main detail view shows their contact and architect details, the effective delivery address, the order amount, and any crane or elevator requirements recorded for the project
+
+### Requirement: Portal always presents the commercial terms
+Every customer-facing portal link SHALL display the same commercial terms: crane costs are the customer's responsibility, prices exclude VAT, ₪5,000 is transferred to the measurer from the payment when measurement is performed, the balance is paid after installation is completed, and post-installation technical visits cost ₪600.
+
+#### Scenario: Customer reviews proposal terms
+- **WHEN** a customer opens a preview or proposal link
+- **THEN** a dedicated terms block displays all mandatory commercial terms before any signature action

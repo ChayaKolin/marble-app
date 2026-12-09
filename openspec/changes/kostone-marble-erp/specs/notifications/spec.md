@@ -65,3 +65,17 @@ All outbound WhatsApp messages SHALL use Twilio-approved Hebrew message template
 #### Scenario: Template message sent
 - **WHEN** the system sends an installer dispatch WhatsApp message
 - **THEN** the message matches an approved template with the job date and address filled in as template variables
+
+### Requirement: Proposal notifications include mandatory commercial terms
+Every customer-facing email or portal link SHALL include the commercial terms for crane costs, VAT, measurer payment, final balance, and post-installation service visits.
+
+#### Scenario: Customer receives a proposal link
+- **WHEN** the Consultant sends or shares a portal proposal link
+- **THEN** the corresponding customer content states that crane services are on the customer's account, prices exclude VAT, ₪5,000 is transferred to the measurer from the payment when measurement is performed, the balance is paid after installation is completed, and a later technical visit costs ₪600
+
+### Requirement: Local stub delivery does not report false email success
+In local mode, email and WhatsApp stubs SHALL return `delivered: false` and SHALL direct the Consultant to copy the portal link manually instead of claiming an external message was sent.
+
+#### Scenario: Local consultant sends a portal link
+- **WHEN** a portal link request runs with the local notification stub
+- **THEN** the API returns `delivered: false`, the UI shows a manual-share warning, and the portal URL remains available for copying

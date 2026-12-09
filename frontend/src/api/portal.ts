@@ -38,6 +38,18 @@ export interface PortalOrderResponse {
   id: string
   status: OrderStatus
   statusHe: string
+  customerFullName: string
+  customerPhone: string
+  customerEmail: string
+  architectName: string | null
+  architectPhone: string | null
+  totalGrossAmount: number | null
+  craneRequired: boolean
+  elevatorWidthMeters: number | null
+  elevatorHeightMeters: number | null
+  notes: string | null
+  craneFee: number
+  transportFee: number
   effectiveAddress: string
   effectiveCity: string
   effectiveFloor: number | null

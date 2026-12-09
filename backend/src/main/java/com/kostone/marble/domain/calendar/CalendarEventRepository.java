@@ -17,4 +17,7 @@ public interface CalendarEventRepository extends JpaRepository<CalendarEvent, UU
     @Query("SELECT e FROM CalendarEvent e LEFT JOIN FETCH e.relatedOrder " +
            "WHERE e.assignedToUser.id = :userId ORDER BY e.eventDate ASC")
     List<CalendarEvent> findByAssignedUserId(UUID userId);
+
+    /** Find measurement and installation appointments by portal order ID. */
+    List<CalendarEvent> findByRelatedOrderIdAndEventTypeOrderByEventDateAscStartTimeAsc(UUID orderId, CalendarEventType eventType);
 }

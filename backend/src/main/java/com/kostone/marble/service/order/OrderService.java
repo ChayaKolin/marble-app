@@ -255,6 +255,33 @@ public class OrderService {
             Object v = fields.get("measurementPaymentToMeasurer");
             order.setMeasurementPaymentToMeasurer(v == null || v.toString().isBlank() ? null : new BigDecimal(v.toString()));
         }
+        if (fields.containsKey("elevatorWidthMeters")) {
+            Object v = fields.get("elevatorWidthMeters");
+            order.setElevatorWidthMeters(v == null || v.toString().isBlank() ? null : new BigDecimal(v.toString()));
+        }
+        if (fields.containsKey("elevatorHeightMeters")) {
+            Object v = fields.get("elevatorHeightMeters");
+            order.setElevatorHeightMeters(v == null || v.toString().isBlank() ? null : new BigDecimal(v.toString()));
+        }
+        if (fields.containsKey("craneRequired")) {
+            order.setCraneRequired(Boolean.parseBoolean(String.valueOf(fields.get("craneRequired"))));
+        }
+        if (fields.containsKey("overrideAddress")) {
+            Object v = fields.get("overrideAddress");
+            order.setSiteAddress(v == null || v.toString().isBlank() ? null : v.toString());
+        }
+        if (fields.containsKey("overrideCity")) {
+            Object v = fields.get("overrideCity");
+            order.setSiteCity(v == null || v.toString().isBlank() ? null : v.toString());
+        }
+        if (fields.containsKey("overrideFloor")) {
+            Object v = fields.get("overrideFloor");
+            order.setSiteFloor(v == null || v.toString().isBlank() ? null : Integer.valueOf(v.toString()));
+        }
+        if (fields.containsKey("overrideApt")) {
+            Object v = fields.get("overrideApt");
+            order.setSiteApt(v == null || v.toString().isBlank() ? null : v.toString());
+        }
         return OrderResponse.from(orderRepository.save(order));
     }
 

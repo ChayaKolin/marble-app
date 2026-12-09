@@ -18,6 +18,10 @@ uploads/
 .env.local
 .env.*.local
 
+# Local agent/editor settings (may contain credentials or machine-specific paths)
+.claude/settings.local.json
+*.local.json
+
 # IDE
 .idea/
 .vscode/

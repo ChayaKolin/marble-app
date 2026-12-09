@@ -82,6 +82,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   const [amountDraft, setAmountDraft] = useState(order.totalGrossAmount != null ? String(order.totalGrossAmount) : '')
   /** Agreed advance/deposit amount — defaults to 20% of total but editable. Flows into STEP 2 as default measurer payment. */
   const [depositDraft, setDepositDraft] = useState('')
+  const [pricePerSqmDraft, setPricePerSqmDraft] = useState('')
 
   /* measurement payment breakdown — all optional */
   const [measPmtTotal, setMeasPmtTotal]           = useState(order.measurementPaymentTotal != null ? String(order.measurementPaymentTotal) : '')
@@ -233,6 +234,12 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   /** A clear, complete proposal — marble specs filled in AND a known total amount — is required before the customer can be asked to approve and sign. */
   const quoteComplete = specs.length > 0 && order.totalGrossAmount != null
+
+  // Calculate an initial proposal estimate from square meters and a consultant-entered price per square meter.
+  const totalSquareMeters = specs.reduce((sum, spec) => sum + (Number(spec.squareMeters) || 0), 0)
+  const initialQuoteEstimate = pricePerSqmDraft && totalSquareMeters > 0
+    ? parseFloat(pricePerSqmDraft) * totalSquareMeters
+    : null
 
   /* ── Actions ──────────────────────────────────────────────────────── */
   const defaultDeposit20pct  = order.totalGrossAmount != null ? Number(order.totalGrossAmount) * 0.2 : 0
@@ -761,13 +768,43 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-emerald-500 placeholder:text-slate-600 resize-none" />
           </div>
 
-          {/* ── STEP 1: QUOTATION — close the deal ────────────────── */}
+          {/* ── STEP 1: QUOTATION — initial proposal before measurement ─ */}
           {order.status === 'QUOTATION' && (
-            <StepCard title="שלב 1 — סגירת עסקה" color="blue">
+            <StepCard title="שלב 1 — הצעת מחיר ראשונית" color="blue">
               <p className="text-slate-400 text-xs mb-4">
-                הלקוח קיבל את הצעת המחיר הראשונית. לאחר שהגיעו להסכמה — סגרי את העסקה, בחרי מודד מהרשימה וקבעי תווך הגעה
-                לאתר (תווך קבוע של 4 שעות); התור יופיע ביומן גם אצל מנהל המפעל.
+                שלב זה מיועד להצעת מחיר ראשונית לפי מ"ר לפני המדידה. ההצעה אינה דורשת חתימה והיא יכולה להתעדכן לאחר המדידה.
               </p>
+
+              <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-3 mb-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-slate-400 text-xs">מחיר למ"ר</label>
+                    <input type="number" min="0" step="0.01" dir="ltr" value={pricePerSqmDraft}
+                      onChange={e => setPricePerSqmDraft(e.target.value)}
+                      placeholder="₪ למ״ר"
+                      className="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 text-sm focus:outline-none focus:border-blue-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-slate-400 text-xs">שטח משוער</label>
+                    <div className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-300 text-sm dir-ltr">
+                      {totalSquareMeters.toLocaleString('he-IL')} מ״ר
+                    </div>
+                  </div>
+                </div>
+                {initialQuoteEstimate != null && (
+                  <div className="flex items-center justify-between rounded-lg bg-blue-950/40 border border-blue-800/50 px-3 py-2">
+                    <span className="text-blue-300 text-sm">סכום ראשוני משוער</span>
+                    <span className="text-blue-200 font-bold">₪{initialQuoteEstimate.toLocaleString('he-IL', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                  </div>
+                )}
+                {initialQuoteEstimate != null && initialQuoteEstimate > 0 && (
+                  <button type="button" onClick={() => { setAmountDraft(initialQuoteEstimate.toFixed(2)); saveAmount() }}
+                    disabled={busy === 'amount'}
+                    className="w-full py-2 rounded-lg bg-blue-800 hover:bg-blue-700 text-white text-xs font-medium disabled:opacity-50">
+                    שמור כסכום ההצעה ההתחלתי
+                  </button>
+                )}
+              </div>
 
               {/* Measurer selection — pick from the roster, or add a new one inline */}
               <div className="space-y-2 mb-3">
@@ -1047,7 +1084,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               {!order.layoutDocumentUrl && (
                 <div className="mb-4">
                   <p className="text-slate-400 text-xs mb-2">יש להעלות תוכנית פריסה לפני שליחה ללקוח:</p>
-                  <button onClick={() => layoutRef.current?.click()} disabled={busy === 'layout'}
+                  <button onClick={() => layoutRef.current?.click()} disabled={ busy === 'layout'}
                     className="w-full py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-sm disabled:opacity-50 transition-colors">
                     {busy === 'layout' ? 'מעלה...' : '📄 העלה תוכנית פריסה (PDF)'}
                   </button>
@@ -1210,7 +1247,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                     </p>
                     <button onClick={copyPortalLink}
                       className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white transition-colors">
-                      {copied ? '✓ הועתק' : 'העתק'}
+                      {copied ? '✓ הועקף' : 'העתק'}
                     </button>
                   </div>
                   <p className="text-slate-500 text-xs">⏱ הקישור תקף ל-7 ימים</p>
@@ -1231,7 +1268,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               {layoutSigned ? (
                 <button onClick={() => advanceTo('PRODUCTION')} disabled={busy === 'advance'}
                   className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 transition-colors">
-                  {busy === 'advance' ? '...' : '🏭 הורד לייצור ←'}
+                  {busy === 'advance' ? '...' : '🏭 הורד לייצור'}
                 </button>
               ) : (
                 <div className="w-full py-3 rounded-xl bg-slate-800 text-slate-500 text-sm text-center border border-dashed border-slate-700">
@@ -1400,7 +1437,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                         </p>
                         <button onClick={copyPortalLink}
                           className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white transition-colors">
-                          {copied ? '✓ הועתק' : 'העתק'}
+                          {copied ? '✓ הועקף' : 'העתק'}
                         </button>
                       </div>
                     </div>

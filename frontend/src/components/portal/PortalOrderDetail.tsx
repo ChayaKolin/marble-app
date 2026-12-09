@@ -4,6 +4,8 @@ import { ORDER_STATUS_HE } from '../../api/orders'
 import PreMeasurementDisclaimer from './PreMeasurementDisclaimer'
 import LayoutApprovalSignature from './LayoutApprovalSignature'
 import FinalInstallationSignature from './FinalInstallationSignature'
+import { CUSTOMER_TERMS_HE } from '../../lib/constants'
+import { formatNis } from '../../lib/formatters'
 
 type ActiveScreen = 'detail' | 'disclaimer' | 'layout' | 'installation'
 
@@ -129,6 +131,42 @@ export default function PortalOrderDetail({ order, onActionComplete }: Props) {
           ))}
         </div>
       )}
+
+      {/* Customer and project details */}
+      <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
+        <p className="text-slate-400 text-xs font-medium">פרטי הלקוח וההזמנה</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div><span className="text-slate-500">לקוח:</span> <span className="text-slate-100">{order.customerFullName}</span></div>
+          <div><span className="text-slate-500">טלפון:</span> <span className="text-slate-100" dir="ltr">{order.customerPhone}</span></div>
+          <div><span className="text-slate-500">דוא״ל:</span> <span className="text-slate-100">{order.customerEmail}</span></div>
+          {order.architectName && (
+            <div><span className="text-slate-500">אדריכל:</span> <span className="text-slate-100">{order.architectName}</span></div>
+          )}
+          {order.architectPhone && (
+            <div><span className="text-slate-500">טלפון אדריכל:</span> <span className="text-slate-100" dir="ltr">{order.architectPhone}</span></div>
+          )}
+          {order.totalGrossAmount != null && (
+            <div><span className="text-slate-500">עלות ההתקנה והחומרים:</span> <span className="text-emerald-300 font-semibold">{formatNis(order.totalGrossAmount)}</span></div>
+          )}
+          {order.craneRequired && <div className="text-amber-300">נדרש מנוף בהתקנה</div>}
+          {(order.elevatorWidthMeters != null || order.elevatorHeightMeters != null) && (
+            <div><span className="text-slate-500">מידות מעלית:</span> <span className="text-slate-100">
+              {order.elevatorWidthMeters != null ? `${order.elevatorWidthMeters} מ׳ רוחב` : ''}
+              {order.elevatorWidthMeters != null && order.elevatorHeightMeters != null ? ' · ' : ''}
+              {order.elevatorHeightMeters != null ? `${order.elevatorHeightMeters} מ׳ גובה` : ''}
+            </span></div>
+          )}
+          {order.notes && <div className="sm:col-span-2"><span className="text-slate-500">הערות:</span> <span className="text-slate-200">{order.notes}</span></div>}
+        </div>
+      </div>
+
+      {/* Mandatory commercial terms */}
+      <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-4 space-y-2">
+        <p className="text-amber-300 text-sm font-semibold">תנאים חשובים לפני אישור ההזמנה</p>
+        <ul className="list-disc ps-5 space-y-1 text-amber-100/90 text-sm leading-relaxed">
+          {CUSTOMER_TERMS_HE.map(term => <li key={term}>{term}</li>)}
+        </ul>
+      </div>
 
       {/* Actions */}
       <div className="space-y-3">

@@ -50,7 +50,9 @@ if ($check -ne "1") {
 
 # 3. Write .env if missing
 if (-not (Test-Path $envFile)) {
-    $jwtKey = "k0st0n3M4rbl3S3cur3K3yF0rJWTAuth3nt1c4t10nS3cr3t2024KostonePr0d"
+    $jwtBytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Fill($jwtBytes)
+    $jwtKey = -join ($jwtBytes | ForEach-Object { $_.ToString('x2') })
     $content = @"
 PGHOST=localhost
 PGPORT=5432

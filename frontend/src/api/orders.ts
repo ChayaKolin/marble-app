@@ -36,6 +36,10 @@ export interface OrderResponse {
   effectiveApt: string | null
   overrideAddress: string | null
   overrideCity: string | null
+  overrideFloor: number | null
+  overrideApt: string | null
+  elevatorWidthMeters: number | null
+  elevatorHeightMeters: number | null
   totalGrossAmount: number | null
   craneRequired: boolean
   factorySlaDeadline: string | null

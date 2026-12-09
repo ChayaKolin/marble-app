@@ -3,6 +3,7 @@ package com.kostone.marble.dto.portal;
 import com.kostone.marble.domain.order.Order;
 import com.kostone.marble.domain.order.OrderStatus;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,19 @@ public record PortalOrderResponse(
         UUID id,
         OrderStatus status,
         String statusHe,
+        // Customer and project details
+        String customerFullName,
+        String customerPhone,
+        String customerEmail,
+        String architectName,
+        String architectPhone,
+        BigDecimal totalGrossAmount,
+        boolean craneRequired,
+        BigDecimal elevatorWidthMeters,
+        BigDecimal elevatorHeightMeters,
+        String notes,
+        java.math.BigDecimal craneFee,
+        java.math.BigDecimal transportFee,
         // Delivery address
         String effectiveAddress,
         String effectiveCity,
@@ -55,6 +69,18 @@ public record PortalOrderResponse(
                 order.getId(),
                 order.getStatus(),
                 STATUS_HE.getOrDefault(order.getStatus(), order.getStatus().name()),
+                order.getCustomer().getFullName(),
+                order.getCustomer().getPhoneNumber(),
+                order.getCustomer().getEmailAddress(),
+                order.getCustomer().getArchitectName(),
+                order.getCustomer().getArchitectPhone(),
+                order.getTotalGrossAmount(),
+                order.isCraneRequired(),
+                order.getElevatorWidthMeters(),
+                order.getElevatorHeightMeters(),
+                order.getNotes(),
+                java.math.BigDecimal.ZERO,
+                java.math.BigDecimal.ZERO,
                 order.effectiveAddress(),
                 order.effectiveCity(),
                 order.effectiveFloor(),

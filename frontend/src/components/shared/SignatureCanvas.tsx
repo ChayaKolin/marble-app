@@ -48,16 +48,20 @@ export default function SignatureCanvas({
     <div className="flex flex-col gap-3">
       <p className="text-slate-400 text-xs">חתום/י כאן:</p>
 
-      <div ref={containerRef} className="rounded-xl border-2 border-slate-600 bg-white overflow-hidden">
+      <div ref={containerRef} className="relative rounded-xl border-2 border-slate-600 bg-white overflow-hidden">
         <ReactSignatureCanvas
           ref={canvasRef}
           penColor="#1e293b"
           canvasProps={{
             width: size.width,
             height: size.height,
-            className: 'block touch-none',
+            className: 'block touch-none relative z-10',
             style: { touchAction: 'none' },
           }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-6 bottom-5 border-b border-slate-300 z-20"
         />
       </div>
 

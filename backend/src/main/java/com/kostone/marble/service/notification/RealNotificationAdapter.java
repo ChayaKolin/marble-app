@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  */
 @Component("realNotificationAdapter")
 @Primary
-@ConditionalOnExpression("'${twilio.account-sid:}'.length() > 0 or '${brevo.api-key:}'.length() > 0")
+@ConditionalOnExpression("'${twilio.account-sid:}'.length() > 0 or '${brevo.api-key:}'.length() > 0 or '${KOSTONE_EMAIL_PASSWORD:}'.length() > 0")
 @RequiredArgsConstructor
 @Slf4j
 public class RealNotificationAdapter implements NotificationPort {
@@ -49,7 +49,17 @@ public class RealNotificationAdapter implements NotificationPort {
                 Kostone Marble
                 kostonemarble@gmail.com
                 """, customerName, magicLinkUrl);
-        return emailAdapter.send(toAddress, subject, body);
+        String terms = """
+                <p><strong>תנאים חשובים:</strong></p>
+                <ul>
+                  <li>ההצעה אינה כוללת עלויות הובלה במנוף; אם תידרש הובלה במנוף, העלויות ישולמו ישירות על חשבון הלקוח.</li>
+                  <li>ההזמנה אינה כוללת מע״מ.</li>
+                  <li>בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.</li>
+                  <li>יתרת התשלום תישולם לאחר סיום ההתקנה.</li>
+                  <li>ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.</li>
+                </ul>
+                """;
+        return emailAdapter.send(toAddress, subject, body + terms);
     }
 
     @Override
@@ -68,11 +78,33 @@ public class RealNotificationAdapter implements NotificationPort {
 
     @Override
     public void notifyLayoutReady(String customerEmail, String customerPhone, String customerName, String portalUrl) {
-        String msg = String.format(
-                "שלום %s,\n\nתוכנית הפריסה לפרויקט שלך מוכנה לאישור.\n\nנא להיכנס לפורטל ולחתום:\n%s",
-                customerName, portalUrl);
+        String msg = String.format("""
+                שלום %s,
+
+                תוכנית הפריסה לפרויקט שלך מוכנה לאישור.
+
+                נא להיכנס לפורטל ולחתום:
+                %s
+
+                תנאים חשובים:
+                • ההצעה אינה כוללת עלויות הובלה במנוף; אם תידרש הובלה במנוף, העלויות ישולמו ישירות על חשבון הלקוח.
+                • ההזמנה אינה כוללת מע״מ.
+                • בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.
+                • יתרת התשלום תישולם לאחר סיום ההתקנה.
+                • ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.
+                """, customerName, portalUrl);
+        String terms = """
+                <p><strong>תנאים חשובים:</strong></p>
+                <ul>
+                  <li>ההצעה אינה כוללת עלויות הובלה במנוף; אם תידרש הובלה במנוף, העלויות ישולמו ישירות על חשבון הלקוח.</li>
+                  <li>ההזמנה אינה כוללת מע״מ.</li>
+                  <li>בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.</li>
+                  <li>יתרת התשלום תישולם לאחר סיום ההתקנה.</li>
+                  <li>ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.</li>
+                </ul>
+                """;
         sendWhatsApp(customerPhone, msg, () ->
-                customerEmail != null && emailAdapter.send(customerEmail, "Kostone Marble — תוכנית הפריסה מוכנה לאישורך", msg));
+                customerEmail != null && emailAdapter.send(customerEmail, "Kostone Marble — תוכנית הפריסה מוכנה לאישורך", msg + terms));
     }
 
     @Override

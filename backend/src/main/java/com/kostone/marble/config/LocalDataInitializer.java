@@ -29,9 +29,7 @@ public class LocalDataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.count() > 0) return;
-
-        User consultant = new User();
+        User consultant = userRepository.findByUsername("consultant").orElseGet(User::new);
         consultant.setUsername("consultant");
         consultant.setFullName("יועץ ראשי");
         consultant.setPasswordHash(passwordEncoder.encode("ykyk9898"));
@@ -39,7 +37,7 @@ public class LocalDataInitializer implements CommandLineRunner {
         consultant.setPhoneNumber("+972500000001");
         userRepository.save(consultant);
 
-        User hotman = new User();
+        User hotman = userRepository.findByUsername("hotman").orElseGet(User::new);
         hotman.setUsername("hotman");
         hotman.setFullName("מנהל מפעל");
         hotman.setPasswordHash(passwordEncoder.encode("admin123"));
@@ -48,7 +46,7 @@ public class LocalDataInitializer implements CommandLineRunner {
         userRepository.save(hotman);
 
         log.info("=======================================================");
-        log.info("  Local dev users seeded:");
+        log.info("  Local dev users synchronized:");
         log.info("  Consultant → username: consultant  password: ykyk9898");
         log.info("  Hotman     → username: hotman      password: admin123");
         log.info("=======================================================");

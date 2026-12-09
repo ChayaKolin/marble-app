@@ -18,13 +18,15 @@ public class StubNotificationAdapter implements NotificationPort {
     @Override
     public boolean sendMagicLinkEmail(String toAddress, String customerName, String magicLinkUrl) {
         log.info("[STUB EMAIL] To: {} | Name: {} | Link: {}", toAddress, customerName, magicLinkUrl);
-        return true;
+        log.warn("[STUB EMAIL] Local mode does not send real email — share the portal link manually");
+        return false;
     }
 
     @Override
     public boolean sendMagicLinkWhatsApp(String toPhoneNumber, String customerName, String magicLinkUrl) {
         log.info("[STUB WHATSAPP] To: {} | Name: {} | Link: {}", toPhoneNumber, customerName, magicLinkUrl);
-        return true;
+        log.warn("[STUB WHATSAPP] Local mode does not send real WhatsApp messages — share the portal link manually");
+        return false;
     }
 
     @Override
