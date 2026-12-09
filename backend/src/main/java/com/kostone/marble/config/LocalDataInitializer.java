@@ -56,5 +56,6 @@ public class LocalDataInitializer implements CommandLineRunner {
         // Keep the local H2 order status constraint in sync with all lifecycle statuses
         jdbcTemplate.execute("ALTER TABLE orders DROP CONSTRAINT IF EXISTS CONSTRAINT_8B");
         jdbcTemplate.execute("ALTER TABLE orders ADD CONSTRAINT CONSTRAINT_8B CHECK(status IN ('QUOTATION','CLOSED_AWAITING_MEASUREMENT','REVIEWING_LAYOUT','PRODUCTION','AWAITING_INSTALLATION','AWAITING_CUSTOMER_APPROVAL','PENDING_REPAIR','COMPLETED','ARCHIVED'))");
+        jdbcTemplate.execute("ALTER TABLE orders ALTER COLUMN total_gross_amount DROP NOT NULL");
     }
 }
