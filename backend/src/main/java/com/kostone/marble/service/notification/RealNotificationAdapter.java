@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  */
 @Component("realNotificationAdapter")
 @Primary
-@ConditionalOnExpression("'${twilio.account-sid:}'.length() > 0 or '${brevo.api-key:}'.length() > 0 or '${KOSTONE_EMAIL_PASSWORD:}'.length() > 0")
+@ConditionalOnExpression("'${twilio.account-sid:}'.length() > 0 or '${brevo.api-key:}'.length() > 0 or '${spring.mail.password:${KOSTONE_EMAIL_PASSWORD:}}'.length() > 0")
 @RequiredArgsConstructor
 @Slf4j
 public class RealNotificationAdapter implements NotificationPort {

@@ -26,7 +26,7 @@ public class EmailNotificationAdapter {
     @Value("${KOSTONE_SYSTEM_EMAIL:kostonemarble@gmail.com}")
     private String fromAddress;
 
-    @Value("${KOSTONE_EMAIL_PASSWORD:}")
+    @Value("${spring.mail.password:${KOSTONE_EMAIL_PASSWORD:}}")
     private String smtpPassword;
 
     private final JavaMailSender mailSender;
