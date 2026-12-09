@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ public class LocalDataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public void run(String... args) {
@@ -50,5 +52,9 @@ public class LocalDataInitializer implements CommandLineRunner {
         log.info("  Consultant → username: consultant  password: ykyk9898");
         log.info("  Hotman     → username: hotman      password: admin123");
         log.info("=======================================================");
+
+        // Keep the local H2 order status constraint in sync with all lifecycle statuses
+        jdbcTemplate.execute("ALTER TABLE orders DROP CONSTRAINT IF EXISTS CONSTRAINT_8B");
+        jdbcTemplate.execute("ALTER TABLE orders ADD CONSTRAINT CONSTRAINT_8B CHECK(status IN ('QUOTATION','CLOSED_AWAITING_MEASUREMENT','REVIEWING_LAYOUT','PRODUCTION','AWAITING_INSTALLATION','AWAITING_CUSTOMER_APPROVAL','PENDING_REPAIR','COMPLETED','ARCHIVED'))");
     }
 }
