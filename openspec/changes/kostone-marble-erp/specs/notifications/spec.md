@@ -20,7 +20,7 @@ The system SHALL send automatic notifications on the following events:
 
 #### Scenario: Customer notified when layout is ready
 - **WHEN** Hotman uploads the layout plan for an order in REVIEWING_LAYOUT status
-- **THEN** the customer receives a Hebrew email and WhatsApp message containing a fresh one-time portal magic-link (the same mechanism as `POST /api/v1/portal/auth/request`); clicking it signs the customer in directly and shows the layout-approval signature action
+- **THEN** the customer receives a Hebrew email and WhatsApp message containing a reusable portal magic-link (the same mechanism as `POST /api/v1/portal/auth/request`); the link may be opened repeatedly until expiry and shows the layout-approval signature action
 
 #### Scenario: Consultant can share the layout-ready link manually
 - **WHEN** Hotman or the Consultant uploads the layout plan via `POST /api/v1/orders/{id}/layout`

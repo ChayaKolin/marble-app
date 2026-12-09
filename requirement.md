@@ -55,13 +55,13 @@ The system operates on an explicit hierarchical permission matrix, dividing admi
 ### 2.4 Role 4: The Customer
 
 - **System Status:** External Portal User.
-- **Authentication:** Passwordless magic-link. The system generates a one-time token and delivers it to the customer via Email (`kostonemarble@gmail.com`) or WhatsApp. The customer clicks the link, the token is validated, and a 7-day JWT session is issued. No password is ever created or stored for customers. Tokens are single-use and expire after 24 hours (email) or 2 hours (WhatsApp).
+- **Authentication:** Passwordless magic-link. The system generates a random token and delivers it to the customer via Email or WhatsApp. The same link may be opened repeatedly until expiry and does not become one-time; a 7-day JWT session is issued on each successful verification. No password is ever created or stored for customers.
 - **Core Capabilities:**
   - Access a secure personal portal scoped to their own orders — no cross-customer data is accessible.
   - View Order Details, real-time status tracking, and payment milestone history.
   - Review and digitally sign the Pre-Measurement Acknowledgement via the customer portal.
   - **Mandatory: Sign the Slab Layout Plan (תוכנית פריסה).** This signature is a hard production gate — the order cannot transition to `PRODUCTION` until this is captured. It is the customer's only required signature in the system.
-- **Portal Access Trigger:** The Consultant can send or resend a portal invite at any time via `POST /api/v1/portal/auth/request`. A fresh token is generated and delivered; any previous unused token for that customer is invalidated.
+- **Portal Access Trigger:** The Consultant can send or resend a portal invite at any time via `POST /api/v1/portal/auth/request`. A fresh token is generated and delivered; previously issued unexpired links remain valid.
 
 ---
 
@@ -410,9 +410,9 @@ CREATE TABLE financial_ledger (
 
 -- Magic-link tokens for customer portal access.
 -- Only the SHA-256 hash is stored — the plain token is sent to the customer and never persisted.
--- On verify: hash the incoming token, look up by token_hash WHERE used_at IS NULL AND expires_at > NOW().
--- On match: set used_at = NOW() and issue a JWT. Any previous unused token for the same customer
--- should be invalidated (used_at stamped) when a new one is generated.
+-- On verify: hash the incoming token, look up by token_hash WHERE expires_at > NOW().
+-- On match: issue a JWT without marking the token used, so the same link can be opened repeatedly.
+-- Sending a new invite creates another valid token; previously issued unexpired links remain valid.
 CREATE TABLE customer_portal_tokens (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
@@ -526,9 +526,9 @@ paths:
     post:
       summary: Request a magic-link for customer portal access
       description: >
-        Accessible by SUPER_ADMIN_OWNER only. Generates a one-time token, invalidates any
-        existing unused token for this customer, and delivers the magic-link via the specified
-        channel. The plain token is never stored — only its SHA-256 hash.
+        Accessible by SUPER_ADMIN_OWNER only. Generates a reusable token and delivers
+        the magic-link via the specified channel. Previously issued unexpired links
+        remain valid, and the plain token is never stored — only its SHA-256 hash.
       requestBody:
         required: true
         content:

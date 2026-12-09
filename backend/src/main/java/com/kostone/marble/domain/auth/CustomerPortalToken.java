@@ -42,7 +42,7 @@ public class CustomerPortalToken {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
-    /** Token is valid until explicitly invalidated (usedAt set by issueMagicLink) or expired. */
+    /** Token remains valid and reusable until expiry or explicit invalidation. */
     public boolean isValid() {
         return usedAt == null && expiresAt.isAfter(OffsetDateTime.now());
     }

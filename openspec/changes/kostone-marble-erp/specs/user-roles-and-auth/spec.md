@@ -38,7 +38,7 @@ In each role's dashboard shell (Consultant, Factory Manager), the "Kostone Marbl
 - **THEN** the dashboard switches to the "לוח SLA" tab
 
 ### Requirement: Customer authenticates via magic-link only
-The system SHALL never create or store a password for Customer-role users. Authentication SHALL use a one-time token delivered via email or WhatsApp. On successful verification the system SHALL issue a 7-day JWT with `role: CUSTOMER` and `sub: customer_id`.
+The system SHALL never create or store a password for Customer-role users. Authentication SHALL use a reusable magic link delivered via email or WhatsApp. On successful verification the system SHALL issue a 7-day JWT with `role: CUSTOMER` and `sub: customer_id`. The same plain link SHALL remain valid until expiry and may be opened repeatedly.
 
 #### Scenario: Magic-link request sent
 - **WHEN** the Consultant calls `POST /api/v1/portal/auth/request` with a valid customer ID and channel
@@ -49,8 +49,8 @@ The system SHALL never create or store a password for Customer-role users. Authe
 - **THEN** the request still succeeds (HTTP 200) with `delivered: false` and the valid `portalUrl`, so the Consultant can copy and share the link manually — the failure is logged but never surfaces as a 500
 
 #### Scenario: Token verification succeeds
-- **WHEN** a customer calls `GET /api/v1/portal/auth/verify?token=<plain_token>` with a valid, unexpired, unused token
-- **THEN** the system marks the token as used (`used_at = NOW()`) and returns a signed 7-day JWT
+- **WHEN** a customer calls `GET /api/v1/portal/auth/verify?token=<plain_token>` with a valid, unexpired token
+- **THEN** the system issues a 7-day customer JWT without consuming or invalidating the link, and repeated calls with the same link remain valid until expiry
 
 #### Scenario: Expired token rejected
 - **WHEN** a customer submits a token whose `expires_at` has passed
@@ -60,9 +60,13 @@ The system SHALL never create or store a password for Customer-role users. Authe
 - **WHEN** a customer submits a token that has already been used (`used_at IS NOT NULL`)
 - **THEN** the system returns HTTP 401
 
-#### Scenario: Re-invite invalidates previous token
-- **WHEN** the Consultant sends a new portal invite for a customer who already has an unused token
-- **THEN** the previous unused token is invalidated (`used_at` stamped) before the new token is created
+#### Scenario: Re-invite keeps existing links valid
+- **WHEN** the Consultant sends a new portal invite for a customer who already has an unexpired link
+- **THEN** the new token is created and delivered while previously issued unexpired links remain reusable
+
+#### Scenario: Link remains reusable
+- **WHEN** a customer submits the same valid, unexpired magic-link more than once
+- **THEN** the system issues a customer JWT on every successful verification until the link expires
 
 ### Requirement: Customer portal sessions never collide with an internal user's session in the same browser
 The frontend SHALL store the internal-user JWT and the customer-portal JWT under separate `localStorage` keys (`token` and `portal_token` respectively) and SHALL select which one to attach to the `Authorization` header based on the active route: requests made while on `/portal/*` SHALL use `portal_token`, and all other requests SHALL use `token`. This SHALL hold even when both tokens are present in the same browser (e.g. a Consultant opens a customer's magic link in the same browser tab/session where they are logged in). On a `401` response, only the session corresponding to the active route SHALL be cleared and redirected: a `/portal/*` 401 SHALL clear `portal_token` and redirect to `/portal/auth` (shown as an expired/invalid-link message), while a non-portal `401` SHALL clear the internal session and redirect to `/login`.

@@ -44,7 +44,7 @@ public class RealNotificationAdapter implements NotificationPort {
                 לחץ/י על הקישור הבא לכניסה לפורטל הלקוח שלך:
                 %s
 
-                הקישור תקף ל-24 שעות ולשימוש חד-פעמי.
+                הקישור תקף ל-24 שעות וניתן לפתוח אותו כמה פעמים.
 
                 Kostone Marble
                 kostonemarble@gmail.com
@@ -65,7 +65,7 @@ public class RealNotificationAdapter implements NotificationPort {
     @Override
     public boolean sendMagicLinkWhatsApp(String toPhoneNumber, String customerName, String magicLinkUrl) {
         String msg = String.format(
-                "שלום %s,\n\nהנה הקישור שלך לפורטל Kostone Marble:\n%s\n\nתקף ל-2 שעות.",
+                "שלום %s,\n\nהנה הקישור שלך לפורטל Kostone Marble:\n%s\n\nתקף ל-2 שעות וניתן לפתוח אותו כמה פעמים.",
                 customerName, magicLinkUrl);
         // No email address available in this method's signature — if WhatsApp can't be
         // delivered, the Consultant still has the link to share manually (returned by

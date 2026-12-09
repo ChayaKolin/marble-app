@@ -39,14 +39,8 @@ public class PortalAuthService {
     private String baseUrl;
 
     /**
-     * Generates a one-time magic-link token, invalidates previous unused tokens,
-     * stores the SHA-256 hash, and delivers the plain token to the customer.
-     * Called by Consultant only (enforced at controller layer).
-     *
-     * The token is persisted before delivery is attempted, so the link is valid
-     * even if delivery fails — a delivery failure (e.g. SMTP/WhatsApp outage) is
-     * reported via {@code delivered} but does not fail the request, since the
-     * Consultant can still copy and share the link manually.
+     * Generates a reusable magic-link token, stores the SHA-256 hash, and delivers
+     * the plain token to the customer. Existing unexpired links remain valid.
      */
     @Transactional
     public PortalAccessResult requestPortalAccess(PortalAuthRequest request) {
@@ -66,16 +60,12 @@ public class PortalAuthService {
     public record PortalAccessResult(String portalUrl, boolean delivered) {}
 
     /**
-     * Issues a fresh one-time magic-link token for the given customer (invalidating
-     * any previous unused tokens) and returns the portal URL — without sending any
-     * notification. Used by other services (e.g. layout-ready notifications) that
-     * need to give the customer an authenticated link into the portal.
+     * Issues a reusable magic-link token for the given customer and returns the
+     * portal URL. Existing unexpired links remain valid; each can be opened multiple times.
+     * Used by request, layout upload, and preview flows.
      */
     @Transactional
     public String issueMagicLink(Customer customer, String channel) {
-        // Invalidate all previous unused tokens for this customer.
-        tokenRepository.invalidateAllUnusedForCustomer(customer.getId(), OffsetDateTime.now());
-
         // Generate a cryptographically secure random token.
         byte[] rawBytes = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(rawBytes);
@@ -97,9 +87,9 @@ public class PortalAuthService {
     }
 
     /**
-     * Validates the plain token: hashes it, looks up by hash, checks expiry and used_at.
-     * On success: marks token used and returns a 7-day customer JWT.
-     * On any failure: returns 401 (no enumeration of why).
+     * Validates a plain token by hash and expiry. Verification does not consume
+     * the token, so the same link can be opened repeatedly until it expires.
+     * Any verification failure returns a generic 401.
      */
     @Transactional
     public String verifyToken(String plainToken) {
@@ -109,8 +99,8 @@ public class PortalAuthService {
                 .filter(CustomerPortalToken::isValid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
-        // Token is NOT marked used here — customer can reopen the link multiple times
-        // until they sign. The token is invalidated only when a new one is issued.
+        // Token is NOT marked used here — the same link can be reopened repeatedly
+        // until its expiry time; issuing another link does not invalidate it.
         return jwtUtil.issueCustomerToken(token.getCustomer().getId());
     }
 

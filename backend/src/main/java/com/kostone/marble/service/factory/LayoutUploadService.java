@@ -41,6 +41,7 @@ public class LayoutUploadService {
         // Notify customer that their layout is ready for review and signature —
         // the link carries a fresh one-time login token so the customer lands
         // signed-in directly in their portal.
+        // the link is reusable until expiry so the customer can reopen the portal
         String portalUrl = portalAuthService.issueMagicLink(order.getCustomer(), "EMAIL");
         notificationPort.notifyLayoutReady(
                 order.getCustomer().getEmailAddress(),

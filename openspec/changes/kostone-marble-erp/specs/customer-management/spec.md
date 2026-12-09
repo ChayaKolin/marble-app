@@ -78,7 +78,7 @@ The system SHALL store an `is_active` flag (default `true`) on each customer, in
 - **THEN** `deleted_at` remains `NULL`, the customer does not appear in the Trash view, and existing orders/FK references to the customer are unaffected
 
 ### Requirement: Consultant can send and resend portal invites to customers
-The system SHALL allow the Consultant to trigger a magic-link portal invite for any customer at any time via `POST /api/v1/portal/auth/request`. Sending a new invite SHALL invalidate any previous unused token for that customer.
+The system SHALL allow the Consultant to trigger a magic-link portal invite for any customer at any time via `POST /api/v1/portal/auth/request`. Sending a new invite SHALL create a new reusable token while previously issued unexpired links remain valid.
 
 #### Scenario: Portal invite sent
 - **WHEN** the Consultant sends a portal invite for a customer with a valid email address
