@@ -141,6 +141,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   /* send to customer */
   const sendChannel = 'EMAIL' as const
   const [portalLink, setPortalLink]   = useState('')
+  const [portalLinkLoading, setPortalLinkLoading] = useState(false)
+  const [portalLinkError, setPortalLinkError] = useState(false)
   const [copied, setCopied]           = useState(false)
   const [showPreview, setShowPreview] = useState(false)
 
@@ -360,12 +362,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     return () => clearTimeout(timeout)
   }, [order.id, order.agreedDepositAmount, depositDraft])
 
-  // Fetch the current active portal link on mount so the consultant always sees it.
-  useEffect(() => {
-    axios.get<{ portalUrl: string }>(`/api/v1/portal/auth/current-link?customerId=${order.customerId}`)
-      .then(r => { if (r.data?.portalUrl) setPortalLink(r.data.portalUrl) })
-      .catch(() => {})
-  }, [order.id])
+  // Ensure there is always a valid link ready for manual sharing, without sending a notification.
+  useEffect(() => { void ensurePortalLink() }, [order.id])
 
   // Keep local measurement URL in sync with refreshed order prop
   useEffect(() => {
@@ -591,7 +589,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
       } else {
         flash(`⚠ הקישור נוצר אך השליחה ל-${order.customerEmail} נכשלה — יש להעתיק ולשלוח ידנית`, false)
       }
-    } catch (e: any) { flash(e?.response?.data?.detail || 'שגיאה בשליחה', false) }
+    } catch (e: any) { flash(e?.response?.data?.detail || 'השליחה האוטומטית נכשלה. הקישור מופיע למעלה ואפשר להעתיק ולשלוח אותו ידנית.', false) }
     finally { setBusy('') }
   }
 
@@ -607,16 +605,35 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
       } else {
         flash(`⚠ הקישור נוצר אך השליחה ל-${order.customerEmail} נכשלה — העתיקי ושלחי ידנית`, false)
       }
-    } catch (e: any) { flash(e?.response?.data?.detail || 'שגיאה בשליחה', false) }
+    } catch (e: any) { flash(e?.response?.data?.detail || 'השליחה האוטומטית נכשלה. הקישור מופיע למעלה ואפשר להעתיק ולשלוח אותו ידנית.', false) }
     finally { setBusy('') }
   }
 
   async function copyPortalLink() {
+    if (!portalLink) { flash('הקישור עדיין נטען', false); return }
     try {
       await navigator.clipboard.writeText(portalLink)
       setCopied(true)
       setTimeout(() => setCopied(false), 3000)
     } catch { flash('לא ניתן להעתיק — העתיקי ידנית', false) }
+  }
+
+  async function ensurePortalLink() {
+    setPortalLinkLoading(true)
+    setPortalLinkError(false)
+    try {
+      const current = await axios.get<{ portalUrl: string }>(`/api/v1/portal/auth/current-link?customerId=${order.customerId}`)
+      if (current.data?.portalUrl) {
+        setPortalLink(current.data.portalUrl)
+        return
+      }
+      const created = await axios.post<{ portalUrl: string }>('/api/v1/portal/auth/link', null, { params: { customerId: order.customerId } })
+      setPortalLink(created.data.portalUrl)
+    } catch {
+      setPortalLinkError(true)
+    } finally {
+      setPortalLinkLoading(false)
+    }
   }
 
   async function uploadPhoto(file: File) {
@@ -900,6 +917,37 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
         ))}
       </div>
 
+      <div className="bg-slate-900 border border-emerald-800/50 rounded-xl p-3 space-y-2">
+        <div>
+          <p className="text-slate-200 text-sm font-medium">קישור לפורטל הלקוח</p>
+          <p className="text-slate-500 text-xs">הקישור זמין תמיד להעתקה ולשליחה ידנית, למשל בוואטסאפ. תוקף הקישור: 7 ימים.</p>
+        </div>
+        {portalLink ? (
+          <>
+            <p className="text-emerald-300 text-xs font-mono break-all bg-slate-950 rounded-lg px-3 py-2 select-all" dir="ltr">
+              {portalLink}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onClick={copyPortalLink}
+                className="py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium transition-colors">
+                {copied ? '✓ הועתק' : 'העתק קישור'}
+              </button>
+              <a href={`https://wa.me/?text=${encodeURIComponent(portalLink)}`} target="_blank" rel="noreferrer"
+                className="py-2 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium text-center transition-colors">
+                פתח WhatsApp לשליחה
+              </a>
+            </div>
+          </>
+        ) : portalLinkLoading ? (
+          <p className="text-slate-400 text-xs">מכין קישור לשיתוף...</p>
+        ) : portalLinkError ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-amber-300 text-xs">לא ניתן לטעון את הקישור כרגע.</p>
+            <button onClick={() => void ensurePortalLink()} className="text-xs px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white">נסה שוב</button>
+          </div>
+        ) : null}
+      </div>
+
       {/* ══ WORKFLOW TAB ═══════════════════════════════════════════════ */}
       {tab === 'workflow' && (
         <div className="space-y-4">
@@ -1073,21 +1121,6 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                   {busy === 'send-preview' ? 'שולח...' : '🔗 שלח ללקוח קישור לצפייה'}
                 </button>
                 <p className="text-slate-600 text-xs text-center">📧 {order.customerEmail}</p>
-                {portalLink && (
-                  <div className="bg-slate-800 border border-slate-700 rounded-xl p-3 space-y-2">
-                    <p className="text-slate-400 text-xs font-medium">קישור לשיתוף ידני:</p>
-                    <div className="flex items-center gap-2">
-                      <p className="flex-1 text-slate-300 text-xs font-mono break-all bg-slate-900 rounded px-2 py-1.5 select-all">
-                        {portalLink}
-                      </p>
-                      <button onClick={copyPortalLink}
-                        className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-500 text-white transition-colors">
-                        {copied ? '✓ הועקף' : 'העתק'}
-                      </button>
-                    </div>
-                    <p className="text-slate-600 text-xs">⏱ הקישור תקף ל-7 ימים</p>
-                  </div>
-                )}
               </div>
             </StepCard>
           )}
@@ -1433,23 +1466,6 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
               </button>
               <p className="text-slate-500 text-xs text-center mb-3">📧 {order.customerEmail}</p>
 
-              {/* Portal link — shown after sending so consultant can also share manually */}
-              {portalLink && (
-                <div className="mb-4 bg-slate-800 border border-purple-800/50 rounded-xl p-3 space-y-2">
-                  <p className="text-slate-400 text-xs font-medium">קישור לשיתוף ידני:</p>
-                  <div className="flex items-center gap-2">
-                    <p className="flex-1 text-purple-300 text-xs font-mono break-all bg-slate-900 rounded px-2 py-1.5 select-all">
-                      {portalLink}
-                    </p>
-                    <button onClick={copyPortalLink}
-                      className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white transition-colors">
-                      {copied ? '✓ הועקף' : 'העתק'}
-                    </button>
-                  </div>
-                  <p className="text-slate-500 text-xs">⏱ הקישור תקף ל-7 ימים</p>
-                </div>
-              )}
-
               <hr className="border-slate-700 mb-4" />
 
               {/* Signature status */}
@@ -1624,20 +1640,6 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                     {busy === 'send' ? 'שולח...' : '📤 שלח קישור לאישור ההתקנה לאימייל'}
                   </button>
                   <p className="text-slate-500 text-xs text-center">📧 {order.customerEmail}</p>
-                  {portalLink && (
-                    <div className="bg-slate-800 border border-purple-800/50 rounded-xl p-3 space-y-2">
-                      <p className="text-slate-400 text-xs font-medium">קישור לשיתוף ידני:</p>
-                      <div className="flex items-center gap-2">
-                        <p className="flex-1 text-purple-300 text-xs font-mono break-all bg-slate-900 rounded px-2 py-1.5 select-all">
-                          {portalLink}
-                        </p>
-                        <button onClick={copyPortalLink}
-                          className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white transition-colors">
-                          {copied ? '✓ הועקף' : 'העתק'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 <hr className="border-slate-700" />

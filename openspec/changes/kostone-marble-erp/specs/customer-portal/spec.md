@@ -1,5 +1,20 @@
 ## ADDED Requirements
 
+### Requirement: Consultant always has an active customer portal link to share manually
+The order detail view SHALL always display a valid customer portal link, whether or not an email or WhatsApp notification has been sent. If no active link exists, the system SHALL create one without attempting notification delivery. The Consultant SHALL be able to copy the link or open WhatsApp with the link prefilled for manual sending. A notification delivery failure SHALL NOT discard or hide the generated link; the UI SHALL explain that manual sharing remains available.
+
+#### Scenario: Link appears without sending a notification
+- **WHEN** the Consultant opens an order that has no active portal link
+- **THEN** the system creates a link without sending an email or WhatsApp message and displays it in the order view
+
+#### Scenario: Consultant copies or shares the link
+- **WHEN** the Consultant chooses to copy the portal link or open WhatsApp sharing
+- **THEN** the full portal link is available to send manually to the customer
+
+#### Scenario: Automatic delivery fails
+- **WHEN** notification delivery fails after the Consultant requests an email
+- **THEN** the link remains visible and copyable, and the UI informs the Consultant that it can be shared manually
+
 ### Requirement: Customer portal is scoped to the authenticated customer's own orders
 The system SHALL return only orders where `customer_id` matches the JWT's `sub` claim. No cross-customer data SHALL be accessible via any portal endpoint.
 

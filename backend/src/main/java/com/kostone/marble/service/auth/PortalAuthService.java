@@ -49,9 +49,15 @@ public class PortalAuthService {
 
         String magicLink = issueMagicLink(customer, request.channel());
 
-        boolean delivered = "WHATSAPP".equals(request.channel())
-                ? notificationPort.sendMagicLinkWhatsApp(customer.getPhoneNumber(), customer.getFullName(), magicLink)
-                : notificationPort.sendMagicLinkEmail(customer.getEmailAddress(), customer.getFullName(), magicLink);
+        boolean delivered;
+        try {
+            delivered = "WHATSAPP".equals(request.channel())
+                    ? notificationPort.sendMagicLinkWhatsApp(customer.getPhoneNumber(), customer.getFullName(), magicLink)
+                    : notificationPort.sendMagicLinkEmail(customer.getEmailAddress(), customer.getFullName(), magicLink);
+        } catch (RuntimeException deliveryFailure) {
+            // Keep the generated link available for manual sharing even if the provider throws.
+            delivered = false;
+        }
 
         return new PortalAccessResult(magicLink, delivered);
     }
@@ -109,6 +115,16 @@ public class PortalAuthService {
     public java.util.Optional<String> getCurrentLink(java.util.UUID customerId) {
         return tokenRepository.findActiveByCustomerId(customerId, OffsetDateTime.now())
                 .map(CustomerPortalToken::getPortalUrl);
+    }
+
+    /** Reuses an active portal link or issues a fresh one without sending a notification. */
+    @Transactional
+    public String getOrCreateLink(java.util.UUID customerId) {
+        return getCurrentLink(customerId).orElseGet(() -> {
+            Customer customer = customerRepository.findByIdAndDeletedAtIsNull(customerId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+            return issueMagicLink(customer, "MANUAL");
+        });
     }
 
     private static String sha256Hex(String input) {

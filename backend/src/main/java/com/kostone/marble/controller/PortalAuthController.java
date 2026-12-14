@@ -38,6 +38,13 @@ public class PortalAuthController {
                 .orElse(ResponseEntity.noContent().build());
     }
 
+    /** Consultant — reuse or create a portal link without attempting delivery. */
+    @PostMapping("/link")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN_OWNER')")
+    public ResponseEntity<Map<String, String>> ensureLink(@RequestParam UUID customerId) {
+        return ResponseEntity.ok(Map.of("portalUrl", portalAuthService.getOrCreateLink(customerId)));
+    }
+
     /** Public — customer clicks magic-link. Returns a 7-day JWT on success. */
     @GetMapping("/verify")
     public ResponseEntity<Map<String, String>> verify(@RequestParam String token) {
