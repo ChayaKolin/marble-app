@@ -161,13 +161,13 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   /* specs form */
   const [specForm, setSpecForm] = useState({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
-  const [sinkForm, setSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
+  const [sinkForm, setSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '2', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
 
   /* editing an existing marble/sink spec */
   const [editingSpecId, setEditingSpecId] = useState<string | null>(null)
   const [editSpecForm, setEditSpecForm] = useState({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
   const [editingSinkId, setEditingSinkId] = useState<string | null>(null)
-  const [editSinkForm, setEditSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '1', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
+  const [editSinkForm, setEditSinkForm] = useState({ brand: '', modelName: '', widthMm: '', heightMm: '', depthMm: '', color: '', mountingStyle: 'UNDERMOUNT', quantity: '2', sinkType: 'SINGLE', cabinetOpeningCm: '', notes: '' })
   const [sinkBrandSel, setSinkBrandSel] = useState('')
   const [sinkModelSel, setSinkModelSel] = useState('')
   const [sinkColorSel, setSinkColorSel] = useState('')
@@ -656,7 +656,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
         quantity: parseInt(sinkForm.quantity)||1,
         cabinetOpeningCm: cabinetCm ?? undefined,
       }])
-      setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' })
+      setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'2', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' })
       setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel('')
       setShowSinkForm(false)
       flash('כיור נוסף')
@@ -1233,18 +1233,16 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 </div>
               </label>
 
-              {/* Advance button — requires both checkboxes */}
-              {depositCleared && layoutArrived ? (
-                <button onClick={() => advanceTo('REVIEWING_LAYOUT')} disabled={busy === 'advance'}
-                  className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 transition-colors">
-                  {busy === 'advance' ? '...' : '✓ עבור לשלב בדיקת תוכנית ←'}
-                </button>
-              ) : (
-                <div className="w-full py-3 rounded-xl bg-slate-800 border border-dashed border-slate-700 text-center space-y-1">
-                  {!depositCleared && <p className="text-amber-400 text-xs">⬆ יש לאשר תשלום למודד</p>}
-                  {!layoutArrived  && <p className="text-slate-500 text-xs">⬆ יש לסמן שהתוכנית הגיעה</p>}
-                </div>
+              {/* Checklist items are reminders only; they must never trap the workflow. */}
+              {(!depositCleared || !layoutArrived) && (
+                <p className="text-slate-500 text-xs text-center mb-2">
+                  אפשר להמשיך גם בלי לסמן את האישורים — אפשר להשלים אותם בהמשך.
+                </p>
               )}
+              <button onClick={() => advanceTo('REVIEWING_LAYOUT')} disabled={busy === 'advance'}
+                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 transition-colors">
+                {busy === 'advance' ? '...' : '✓ המשך לשלב בדיקת תוכנית ←'}
+              </button>
             </StepCard>
           )}
 
@@ -1363,7 +1361,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                               <span className="text-slate-400"> · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
                             </p>
                             <p className="text-slate-400 text-xs">
-                              {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
+                              {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''} · כמות: {s.quantity}
                             </p>
                             {s.notes && <p className="text-slate-500 text-xs">הערה: {s.notes}</p>}
                           </div>
@@ -1934,6 +1932,14 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                         )}
                       </div>
                     )}
+                    {/* Quantity */}
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">כמות כיורים</label>
+                      <select value={editSinkForm.quantity} onChange={e => setEditSinkForm(f => ({ ...f, quantity: e.target.value }))} className={selCls}>
+                        {Array.from({ length: 5 }, (_, i) => String(i + 1)).map(value => <option key={value} value={value}>{value}</option>)}
+                        {Number(editSinkForm.quantity) > 5 && <option value={editSinkForm.quantity}>{editSinkForm.quantity} (כמות קיימת)</option>}
+                      </select>
+                    </div>
                     {/* Type */}
                     <div className="space-y-1">
                       <label className="text-slate-400 text-xs">סוג</label>
@@ -1973,7 +1979,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                       <span className="text-slate-400"> · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
                     </p>
                     <p className="text-slate-400 text-sm">
-                      {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
+                      {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''} · כמות: {s.quantity}
                     </p>
                     {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
                   </div>
@@ -2057,6 +2063,13 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                         )}
                       </div>
                     )}
+                    {/* Quantity */}
+                    <div className="space-y-1">
+                      <label className="text-slate-400 text-xs">כמות כיורים</label>
+                      <select value={sinkForm.quantity} onChange={e => setSinkForm(f => ({ ...f, quantity: e.target.value }))} className={selCls}>
+                        {Array.from({ length: 5 }, (_, i) => String(i + 1)).map(value => <option key={value} value={value}>{value}</option>)}
+                      </select>
+                    </div>
                     {/* Type */}
                     <div className="space-y-1">
                       <label className="text-slate-400 text-xs">סוג</label>
@@ -2084,7 +2097,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                       className="flex-1 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium disabled:opacity-50 transition-colors">
                       {busy === 'sink' ? 'שומר...' : 'הוסף'}
                     </button>
-                    <button onClick={() => { setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'1', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' }); setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel(''); setShowSinkForm(false) }}
+                    <button onClick={() => { setSinkForm({ brand:'', modelName:'', widthMm:'', heightMm:'', depthMm:'', color:'', mountingStyle:'UNDERMOUNT', quantity:'2', sinkType:'SINGLE', cabinetOpeningCm:'', notes:'' }); setSinkBrandSel(''); setSinkModelSel(''); setSinkColorSel(''); setShowSinkForm(false) }}
                       disabled={busy === 'sink'}
                       className="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition-colors">ביטול</button>
                   </div>

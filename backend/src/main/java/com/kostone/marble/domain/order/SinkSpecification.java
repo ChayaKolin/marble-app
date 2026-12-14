@@ -45,7 +45,7 @@ public class SinkSpecification {
     private SinkMountStyle mountingStyle = SinkMountStyle.UNDERMOUNT;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity = 1;
+    private int quantity = 2;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

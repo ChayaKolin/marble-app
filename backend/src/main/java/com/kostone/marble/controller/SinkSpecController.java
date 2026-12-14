@@ -56,7 +56,7 @@ public class SinkSpecController {
         sink.setDepthMm(intVal(body, "depthMm", 0));
         sink.setColor(str(body, "color", ""));
         sink.setMountingStyle(mountingStyle(body));
-        sink.setQuantity(Math.max(1, intVal(body, "quantity", 1)));
+        sink.setQuantity(quantity(body));
         sink.setSinkType(sinkType(body));
         sink.setCabinetOpeningCm(intValNullable(body, "cabinetOpeningCm"));
         sink.setNotes(str(body, "notes", null));
@@ -80,7 +80,7 @@ public class SinkSpecController {
         sink.setDepthMm(intVal(body, "depthMm", 0));
         sink.setColor(str(body, "color", ""));
         sink.setMountingStyle(mountingStyle(body));
-        sink.setQuantity(Math.max(1, intVal(body, "quantity", 1)));
+        sink.setQuantity(quantity(body));
         sink.setSinkType(sinkType(body));
         sink.setCabinetOpeningCm(intValNullable(body, "cabinetOpeningCm"));
         sink.setNotes(str(body, "notes", null));
@@ -102,6 +102,13 @@ public class SinkSpecController {
     }
     private int intVal(Map<String, Object> m, String k, int def) {
         Object v = m.get(k); try { return v != null ? Integer.parseInt(v.toString()) : def; } catch (Exception e) { return def; }
+    }
+    private int quantity(Map<String, Object> body) {
+        int value = intVal(body, "quantity", 2);
+        if (value < 1 || value > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "כמות הכיורים חייבת להיות בין 1 ל-5");
+        }
+        return value;
     }
     private Integer intValNullable(Map<String, Object> m, String k) {
         Object v = m.get(k);

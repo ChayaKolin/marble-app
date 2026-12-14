@@ -15,6 +15,17 @@ The Consultant SHALL be able to select any reached workflow step from the progre
 - **WHEN** the Consultant edits an earlier step
 - **THEN** the system does not create duplicate payments, logistics assignments, notifications, or status transitions
 
+### Requirement: Measurement checklist does not block workflow progression
+The Consultant SHALL be able to advance an order from `CLOSED_AWAITING_MEASUREMENT` to `REVIEWING_LAYOUT` without first recording the measurer payment or checking the "layout received" box. These controls are informational reminders only; failure to complete either SHALL NOT trap the Consultant on the current stage. Signature gates required for production or completion remain enforced.
+
+#### Scenario: Continue after recording measurer payment
+- **WHEN** the Consultant records the measurer payment but has not checked "layout received"
+- **THEN** the Consultant can still advance to `REVIEWING_LAYOUT`
+
+#### Scenario: Continue without checklist confirmations
+- **WHEN** the Consultant has not recorded measurer payment and has not checked "layout received"
+- **THEN** the next-stage action remains available and does not change or delete existing order data
+
 ### Requirement: Agreed deposit defaults to ₪5,000 and is editable
 Each order SHALL default to an agreed deposit of 5,000 NIS unless an explicit saved amount exists. The Consultant MAY edit the amount, and changes SHALL be persisted automatically and used as the default measurer/deposit payment and proposal-preview amount. The amount SHALL never be negative.
 
@@ -171,19 +182,23 @@ The system SHALL prevent the Consultant from sending the customer a request to r
 - **THEN** the send button is enabled and the Consultant can request the customer's review and digital signature on the full, priced proposal
 
 ### Requirement: Sink specifications support a quantity and free-text notes
-Each sink specification entry SHALL have a `quantity INT NOT NULL DEFAULT 1` and an optional `notes TEXT` field. This allows the Consultant to record a single entry for multiple identical sinks (e.g. a matching pair — one for dairy use, one for meat use — entered as quantity 2) instead of duplicating the entry, and to capture free-text remarks (e.g. installation preferences) per sink entry. The sink specification form in the order's "specs" / sinks sub-tab SHALL include a quantity number input (default 1) and a notes text input. Existing sink entries SHALL display their quantity (when greater than 1) and notes (when present).
+Each sink specification entry SHALL have a `quantity INT NOT NULL DEFAULT 2` and an optional `notes TEXT` field. This allows the Consultant to record multiple identical sinks (commonly a matching pair) in one entry instead of duplicating it, and to capture free-text remarks per sink entry. The sink specification form in the order's "specs" / sinks sub-tab SHALL include a quantity dropdown with values 1 through 5, defaulting to 2, and a notes text input. The backend SHALL reject quantities outside 1–5. Existing sink entries SHALL display their quantity and notes (when present).
 
-#### Scenario: Sink added with quantity greater than one
-- **WHEN** the Consultant adds a sink specification and sets quantity to 2
-- **THEN** the sink entry is saved with `quantity = 2` and the order's sinks list displays "× 2" alongside that entry
+#### Scenario: Sink form defaults to a matching pair
+- **WHEN** the Consultant opens the add-sink form
+- **THEN** the quantity dropdown defaults to 2 and offers each value from 1 to 5
+
+#### Scenario: Sink added with a selected quantity
+- **WHEN** the Consultant adds a sink specification and selects quantity 2
+- **THEN** the sink entry is saved with `quantity = 2` and the quantity is shown in the order's sinks list and proposal preview
 
 #### Scenario: Sink added with a note
 - **WHEN** the Consultant fills in the notes field while adding a sink specification
 - **THEN** the note is persisted and displayed on that sink entry's card
 
-#### Scenario: Sink added without specifying quantity
-- **WHEN** the Consultant adds a sink specification without changing the quantity field
-- **THEN** the sink entry is saved with `quantity = 1` and no "× N" indicator is shown
+#### Scenario: Invalid sink quantity is rejected
+- **WHEN** the Consultant submits a sink quantity outside the range 1–5
+- **THEN** the API rejects the request and does not create or update the sink
 
 ### Requirement: Marble/material specifications support free-text notes
 Each marble/material specification entry SHALL have an optional `notes TEXT` field, mirroring the sink specification's notes field, to capture free-text remarks (e.g. slab selection preferences, special cutting instructions) per material entry. The marble/stone specification form in the order's "specs" / marble sub-tab SHALL include a notes text input. Existing marble/stone entries SHALL display their notes (when present), and the notes field SHALL also be included in the proposal preview and the customer portal's quotation/proposal views alongside the other material specification details.
