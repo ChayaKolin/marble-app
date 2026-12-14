@@ -181,6 +181,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   const photoRef   = useRef<HTMLInputElement>(null)
   const measureRef = useRef<HTMLInputElement>(null)
   const layoutRef  = useRef<HTMLInputElement>(null)
+  const savedDepositRef = useRef<number | null>(order.agreedDepositAmount)
 
   function flash(text: string, ok = true) { setMsg({ text, ok }); setTimeout(() => setMsg({ text: '', ok: true }), 4000) }
 
@@ -224,6 +225,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   /** Adds a new measurer to the roster and selects it immediately for the appointment being booked. */
   async function addMeasurer() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     if (!newMeasurerForm.firstName || !newMeasurerForm.phoneNumber) {
       flash('מלא שם פרטי וטלפון', false); return
     }
@@ -241,6 +243,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   /** Adds a new installer to the roster and selects it immediately for this assignment. */
   async function addInstaller() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     if (!newInstallerForm.firstName || !newInstallerForm.phoneNumber) {
       flash('מלא שם פרטי וטלפון', false); return
     }
@@ -261,6 +264,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   useEffect(() => {
     const saved = readWorkflowDraft(order.workflowDraft, order.id)
+    savedDepositRef.current = order.agreedDepositAmount
     setSelectedStepIndex(getStepIndex(order.status))
     setAmountDraft(saved.amountDraft ?? (order.totalGrossAmount != null ? String(order.totalGrossAmount) : ''))
     setDepositDraft(order.agreedDepositAmount != null ? String(order.agreedDepositAmount) : '5000')
@@ -344,11 +348,14 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }, [order.id, order.measurementPaymentTotal, order.measurementPaymentToConsultant, order.measurementPaymentToMeasurer, measPmtTotal, measPmtConsultant, measPmtMeasurer])
 
   useEffect(() => {
-    const savedDeposit = order.agreedDepositAmount == null ? 5000 : Number(order.agreedDepositAmount)
     const nextDeposit = depositDraft.trim() === '' ? 5000 : Number(depositDraft)
-    if (!Number.isFinite(nextDeposit) || nextDeposit < 0 || Math.abs(nextDeposit - savedDeposit) < 0.01) return
+    const savedDeposit = savedDepositRef.current
+    if (!Number.isFinite(nextDeposit) || nextDeposit < 0) return
+    if (savedDeposit != null && Math.abs(nextDeposit - savedDeposit) < 0.01) return
     const timeout = setTimeout(() => {
-      axios.put(`/api/v1/orders/${order.id}`, { agreedDepositAmount: nextDeposit }).catch(() => {})
+      axios.put(`/api/v1/orders/${order.id}`, { agreedDepositAmount: nextDeposit })
+        .then(() => { savedDepositRef.current = nextDeposit })
+        .catch(() => {})
     }, 350)
     return () => clearTimeout(timeout)
   }, [order.id, order.agreedDepositAmount, depositDraft])

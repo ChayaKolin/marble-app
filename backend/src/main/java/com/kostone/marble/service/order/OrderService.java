@@ -222,7 +222,7 @@ public class OrderService {
         }
     }
 
-    /** Partial update — currently supports notes and the total amount, which is often only known after the on-site measurement. */
+    /** Partial update for order details, agreed deposit, and autosaved workflow drafts. */
     @Transactional
     public OrderResponse updateDetails(UUID id, java.util.Map<String, Object> fields) {
         Order order = orderRepository.findByIdAndDeletedAtIsNull(id)
