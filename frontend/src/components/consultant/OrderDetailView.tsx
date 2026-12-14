@@ -1550,21 +1550,21 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                     <SF label="חברה" value={editSpecForm.marbleCompany} onChange={v => setEditSpecForm(f => ({ ...f, marbleCompany: v }))} />
                     <SF label="קוד / דגם שיש *" value={editSpecForm.marbleModelCode} onChange={v => setEditSpecForm(f => ({ ...f, marbleModelCode: v }))} />
                     <div className="space-y-1">
-                      <label className="text-slate-400 text-xs">סיום פני שטח</label>
+                      <label className="text-slate-400 text-xs">גימור</label>
                       <select value={editSpecForm.finishType} onChange={e => setEditSpecForm(f => ({ ...f, finishType: e.target.value }))}
                         className={selCls}>
                         {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
                       </select>
                     </div>
                     <SF label='שטח (מ"ר) *' value={editSpecForm.squareMeters} type="number" onChange={v => setEditSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
-                    <SF label="קאנט (עיבוי קאנט)" value={editSpecForm.counterEdgeDetailing} onChange={v => setEditSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
+                    <SF label="קנט (עיבוי קנט)" value={editSpecForm.counterEdgeDetailing} onChange={v => setEditSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
                     {editSpecForm.marbleType === 'קוורץ' && (
                       <SF label="עלות כיריים (₪)" value={editSpecForm.cooktopBaseFee} type="number" onChange={v => setEditSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
                     )}
                     {editSpecForm.marbleType === 'קוורץ' && (
                       <label className="flex items-center gap-2 cursor-pointer pt-5">
                         <input type="checkbox" checked={editSpecForm.waterEdgeRequired} onChange={e => setEditSpecForm(f => ({ ...f, waterEdgeRequired: e.target.checked }))}
-                          className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />
+                          className="h-4 w-4 rounded border-slate-500 bg-slate-800 text-emerald-500" />
                         <span className="text-slate-300 text-sm">קאנט מים</span>
                       </label>
                     )}
@@ -1624,14 +1624,14 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                     <SF label="חברה" value={specForm.marbleCompany} onChange={v => setSpecForm(f => ({ ...f, marbleCompany: v }))} />
                     <SF label="קוד / דגם שיש *" value={specForm.marbleModelCode} onChange={v => setSpecForm(f => ({ ...f, marbleModelCode: v }))} />
                     <div className="space-y-1">
-                      <label className="text-slate-400 text-xs">סיום פני שטח</label>
+                      <label className="text-slate-400 text-xs">גימור</label>
                       <select value={specForm.finishType} onChange={e => setSpecForm(f => ({ ...f, finishType: e.target.value }))}
                         className={selCls}>
                         {FINISH_TYPES.map(f => <option key={f}>{f}</option>)}
                       </select>
                     </div>
                     <SF label='שטח (מ"ר) *' value={specForm.squareMeters} type="number" onChange={v => setSpecForm(f => ({ ...f, squareMeters: v }))} dir="ltr" />
-                    <SF label="קאנט (עיבוי קאנט)" value={specForm.counterEdgeDetailing} onChange={v => setSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
+                    <SF label="קנט (עיבוי קנט)" value={specForm.counterEdgeDetailing} onChange={v => setSpecForm(f => ({ ...f, counterEdgeDetailing: v }))} />
                     {specForm.marbleType === 'קוורץ' && (
                       <SF label="עלות כיריים (₪)" value={specForm.cooktopBaseFee} type="number" onChange={v => setSpecForm(f => ({ ...f, cooktopBaseFee: v }))} dir="ltr" />
                     )}

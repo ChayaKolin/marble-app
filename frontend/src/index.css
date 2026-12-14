@@ -5,21 +5,88 @@
 @layer base {
   html {
     font-family: 'Rubik', sans-serif;
+    background: #020617;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-slate-950 text-slate-100 antialiased;
     overflow-x: hidden;
+    min-width: 320px;
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
-  /* Prevent any child from breaking out of the viewport horizontally */
   #root {
     overflow-x: hidden;
     min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
-  /* RTL-safe directional utilities */
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
   [dir="rtl"] .flip-x {
     transform: scaleX(-1);
+  }
+}
+
+@layer utilities {
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mobile-bottom-nav {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-main-padding {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  button,
+  [role="button"] {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  .touch-card {
+    border-radius: 0.875rem;
   }
 }

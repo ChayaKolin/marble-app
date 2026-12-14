@@ -49,10 +49,10 @@ export default function LayoutApprovalSignature({ orderId, layoutDocumentUrl, ma
                 {s.marbleType}{s.marbleCompany ? ` · ${s.marbleCompany}` : ''} <span className="text-slate-400 font-normal">· {s.marbleModelCode} · {s.finishType}</span>
               </p>
               <p className="text-emerald-300 text-sm">{s.squareMeters} מ"ר</p>
-              {s.counterEdgeDetailing && <p className="text-slate-400 text-xs">קאנט: {s.counterEdgeDetailing}</p>}
+              {s.counterEdgeDetailing && <p className="text-slate-400 text-xs">קנט: {s.counterEdgeDetailing}</p>}
               {(s.waterEdgeRequired || Number(s.cooktopBaseFee) > 0) && (
                 <div className="flex gap-3 text-xs">
-                  {s.waterEdgeRequired && <span className="text-amber-400">קאנט מים ✓</span>}
+                  {s.waterEdgeRequired && <span className="text-amber-400">קנט מים ✓</span>}
                   {Number(s.cooktopBaseFee) > 0 && <span className="text-slate-500">כיריים: ₪{s.cooktopBaseFee}</span>}
                 </div>
               )}

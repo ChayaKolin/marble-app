@@ -35,13 +35,13 @@ export default function ConsultantDashboard() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden" dir="rtl">
       {/* Top nav */}
-      <header className="border-b border-slate-800 bg-slate-900 sticky top-0 z-40">
+      <header className="safe-area-top border-b border-slate-800 bg-slate-900/95 backdrop-blur-md sticky top-0 z-40">
         <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2.5 sm:py-3">
           <button onClick={goHome}
             className="font-bold text-emerald-400 text-xs sm:text-sm shrink-0 hover:text-emerald-300 transition-colors">
             Kostone Marble
           </button>
-          <nav className="flex gap-1 flex-1 min-w-0 overflow-x-auto">
+          <nav className="hidden md:flex gap-1 flex-1 min-w-0 overflow-x-auto scrollbar-none">
             {TABS.map(t => (
               <button
                 key={t.id}
@@ -70,7 +70,7 @@ export default function ConsultantDashboard() {
       </header>
 
       {/* Content */}
-      <main>
+      <main className="mobile-main-padding md:pb-0">
         {tab === 'analytics' && <AnalyticsDashboard />}
         {tab === 'customers' && <CustomerList key={customersResetKey} />}
         {tab === 'orders'    && <OrderList />}
@@ -78,6 +78,25 @@ export default function ConsultantDashboard() {
         {tab === 'trash'     && <TrashView />}
         {tab === 'history'   && <ActivityLogView />}
       </main>
+
+      {/* Bottom tab bar */}
+      <nav className="md:hidden mobile-bottom-nav border-t border-slate-800 bg-slate-900/95 backdrop-blur-md fixed bottom-0 left-0 right-0 z-40">
+        <div className="flex justify-around px-3 py-2">
+          {TABS.map(t => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex-1 text-center py-2 rounded-lg text-xs sm:text-sm transition-colors ${
+                tab === t.id
+                  ? 'bg-slate-700 text-slate-100'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   )
 }
