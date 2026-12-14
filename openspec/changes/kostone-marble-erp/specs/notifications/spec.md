@@ -71,7 +71,14 @@ Every customer-facing email or portal link SHALL include the commercial terms fo
 
 #### Scenario: Customer receives a proposal link
 - **WHEN** the Consultant sends or shares a portal proposal link
-- **THEN** the corresponding customer content states that crane services are on the customer's account, prices exclude VAT, ₪5,000 is transferred to the measurer from the payment when measurement is performed, the balance is paid after installation is completed, and a later technical visit costs ₪600
+- **THEN** the corresponding customer content states that crane services are on the customer's account, prices exclude VAT, ₪5,000 is transferred to the measurer from the payment when measurement is performed, the balance is paid after installation is completed, and an additional technical visit after installation costs ₪600
+
+### Requirement: Notification includes warranty terms
+Every customer-facing email or portal link SHALL state: "האחריות בהתאם לתנאי היצרן/היבואן".
+
+#### Scenario: Customer receives a proposal link
+- **WHEN** the Consultant sends or shares a portal proposal link
+- **THEN** the corresponding customer content states that warranty coverage for products and materials follows the manufacturer or importer terms.
 
 ### Requirement: Local stub delivery does not report false email success
 In local mode, email and WhatsApp stubs SHALL return `delivered: false` and SHALL direct the Consultant to copy the portal link manually instead of claiming an external message was sent.

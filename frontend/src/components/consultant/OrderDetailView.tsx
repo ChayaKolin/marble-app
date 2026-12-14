@@ -5,7 +5,7 @@ import { ORDER_STATUS_HE, deleteOrder } from '../../api/orders'
 import { createCalendarEvent } from '../../api/calendar'
 import { type MeasurerResponse, fetchMeasurers, createMeasurer } from '../../api/measurers'
 import { type InstallerResponse, fetchInstallers, createInstaller } from '../../api/installers'
-import { PHONE_PATTERN, PHONE_TITLE_HE, sanitizePhoneInput, CRANE_DISCLAIMER_HE } from '../../lib/constants'
+import { PHONE_PATTERN, PHONE_TITLE_HE, sanitizePhoneInput, CRANE_DISCLAIMER_HE, ESTIMATED_QUOTE_NOTICE_HE } from '../../lib/constants'
 
 /* ── Types ──────────────────────────────────────────────────────────── */
 interface Photo      { id: string; fileUrl: string }
@@ -889,7 +889,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                       </p>
                       <button onClick={copyPortalLink}
                         className="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-500 text-white transition-colors">
-                        {copied ? '✓ הועתק' : 'העתק'}
+                        {copied ? '✓ הועקף' : 'העתק'}
                       </button>
                     </div>
                     <p className="text-slate-600 text-xs">⏱ הקישור תקף ל-7 ימים</p>
@@ -1230,6 +1230,11 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                   )}
                 </div>
               )}
+
+              {/* Estimated quote notice */}
+              <div className="bg-amber-950/30 border border-amber-800/50 rounded-lg px-3 py-2">
+                <p className="text-amber-300 text-xs leading-relaxed">{ESTIMATED_QUOTE_NOTICE_HE}</p>
+              </div>
 
               <button onClick={sendToCustomer} disabled={busy === 'send' || !quoteComplete}
                 className="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors mb-1">

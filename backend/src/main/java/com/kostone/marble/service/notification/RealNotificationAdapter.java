@@ -1,6 +1,5 @@
 package com.kostone.marble.service.notification;
 
-import com.kostone.marble.service.notification.EmailNotificationAdapter;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.type.PhoneNumber;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +55,9 @@ public class RealNotificationAdapter implements NotificationPort {
                   <li>ההזמנה אינה כוללת מע״מ.</li>
                   <li>בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.</li>
                   <li>יתרת התשלום תישולם לאחר סיום ההתקנה.</li>
-                  <li>ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.</li>
+                  <li>ביקור טכנאי לאחר סיום ההתקנה כרוך בדמי ביקור בסך 600 ₪.</li>
+                  <li>הצעת המחיר משוערת לפי מידות הלקוח; החישוב הסופי ייקבע לאחר ביצוע מדידה מקצועית על ידי המודד.</li>
+                  <li>האחריות בהתאם לתנאי היצרן/היבואן.</li>
                 </ul>
                 """;
         return emailAdapter.send(toAddress, subject, body + terms);
@@ -65,7 +66,7 @@ public class RealNotificationAdapter implements NotificationPort {
     @Override
     public boolean sendMagicLinkWhatsApp(String toPhoneNumber, String customerName, String magicLinkUrl) {
         String msg = String.format(
-                "שלום %s,\n\nהנה הקישור שלך לפורטל Kostone Marble:\n%s\n\nתקף ל-2 שעות וניתן לפתוח אותו כמה פעמים.",
+                "שלום %s,\n\nהנה הקישור שלך לפורטל Kostone Marble:\n%s\n\nתקף ל-2 שעות וניתן לפתוח אותו כמה פעמים.\nהצעת המחיר משוערת לפי מידות הלקוח; החישוב הסופי ייקבע לאחר ביצוע מדידה מקצועית על ידי המודד.\nהאחריות בהתאם לתנאי היצרן/היבואן.",
                 customerName, magicLinkUrl);
         // No email address available in this method's signature — if WhatsApp can't be
         // delivered, the Consultant still has the link to share manually (returned by
@@ -91,7 +92,7 @@ public class RealNotificationAdapter implements NotificationPort {
                 • ההזמנה אינה כוללת מע״מ.
                 • בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.
                 • יתרת התשלום תישולם לאחר סיום ההתקנה.
-                • ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.
+                • ביקור טכנאי לאחר סיום ההתקנה כרוך בדמי ביקור בסך 600 ₪.
                 """, customerName, portalUrl);
         String terms = """
                 <p><strong>תנאים חשובים:</strong></p>
@@ -100,7 +101,9 @@ public class RealNotificationAdapter implements NotificationPort {
                   <li>ההזמנה אינה כוללת מע״מ.</li>
                   <li>בעת ביצוע המדידה יש להעביר למודד 5,000 ₪ מתוך התשלום.</li>
                   <li>יתרת התשלום תישולם לאחר סיום ההתקנה.</li>
-                  <li>ביקור טכנאי בעקבות תלונה או ליקוי שהתגלו לאחר סיום ההתקנה כרוך בדמי ביקור של 600 ₪.</li>
+                  <li>ביקור טכנאי לאחר סיום ההתקנה כרוך בדמי ביקור בסך 600 ₪.</li>
+                  <li>הצעת המחיר משוערת לפי מידות הלקוח; החישוב הסופי ייקבע לאחר ביצוע מדידה מקצועית על ידי המודד.</li>
+                  <li>האחריות בהתאם לתנאי היצרן/היבואן.</li>
                 </ul>
                 """;
         sendWhatsApp(customerPhone, msg, () ->

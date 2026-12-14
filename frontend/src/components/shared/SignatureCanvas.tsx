@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ReactSignatureCanvas from 'react-signature-canvas'
+import { ESTIMATED_QUOTE_NOTICE_HE } from '../../lib/constants'
 
 interface Props {
   onConfirm: (dataUrl: string) => void
@@ -46,6 +47,9 @@ export default function SignatureCanvas({
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="rounded-lg border border-amber-700/50 bg-amber-950/30 px-3 py-2 text-amber-200 text-xs leading-relaxed">
+        {ESTIMATED_QUOTE_NOTICE_HE}
+      </p>
       <p className="text-slate-400 text-xs">חתום/י כאן:</p>
 
       <div ref={containerRef} className="relative rounded-xl border-2 border-slate-600 bg-white overflow-hidden">

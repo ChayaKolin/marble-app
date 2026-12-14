@@ -102,7 +102,7 @@ export default function FinalInstallationSignature({ orderId, materialSpecs, sin
             </p>
             <p className="text-amber-200/80 text-sm leading-relaxed">
               תקלות או ליקויים שלא הועלו בשעת ההתקנה עצמה לא יתקבלו במסגרת השירות הכלול.
-              ביקור טכנאי לאחר מכן כרוך ב־<span className="font-semibold text-amber-300">דמי ביקור של ₪600</span>.
+              במידת הצורך בביקור טכנאי נוסף לאחר סיום ההתקנה —<span className="font-semibold text-amber-300"> דמי ביקור בסך ₪600</span>.
             </p>
           </div>
 
