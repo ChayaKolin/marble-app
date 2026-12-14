@@ -41,6 +41,8 @@ export interface OrderResponse {
   elevatorWidthMeters: number | null
   elevatorHeightMeters: number | null
   totalGrossAmount: number | null
+  agreedDepositAmount: number | null
+  workflowDraft: string | null
   craneRequired: boolean
   factorySlaDeadline: string | null
   notes: string | null

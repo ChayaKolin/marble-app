@@ -40,9 +40,10 @@ export default function CustomerPortalShell() {
           {selected && (
             <button
               onClick={() => setSelected(null)}
-              className="text-slate-400 hover:text-slate-200 text-sm"
+              aria-label="חזרה לדף הקודם"
+              className="min-h-11 px-2 rounded-lg text-slate-400 hover:text-slate-200 text-sm"
             >
-              ← חזרה
+              → חזרה
             </button>
           )}
           <h1 className="text-slate-100 font-semibold">פורטל לקוח</h1>

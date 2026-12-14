@@ -243,6 +243,22 @@ public class OrderService {
                 order.setTotalGrossAmount(parsed);
             }
         }
+        if (fields.containsKey("agreedDepositAmount")) {
+            Object amount = fields.get("agreedDepositAmount");
+            if (amount == null || amount.toString().isBlank()) {
+                order.setAgreedDepositAmount(null);
+            } else {
+                BigDecimal parsed = new BigDecimal(amount.toString());
+                if (parsed.signum() < 0) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "המקדמה לא יכולה להיות שלילית");
+                }
+                order.setAgreedDepositAmount(parsed);
+            }
+        }
+        if (fields.containsKey("workflowDraft")) {
+            Object draft = fields.get("workflowDraft");
+            order.setWorkflowDraft(draft == null ? null : draft.toString());
+        }
         if (fields.containsKey("measurementPaymentTotal")) {
             Object v = fields.get("measurementPaymentTotal");
             order.setMeasurementPaymentTotal(v == null || v.toString().isBlank() ? null : new BigDecimal(v.toString()));

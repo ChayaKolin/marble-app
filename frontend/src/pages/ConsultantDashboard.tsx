@@ -11,12 +11,12 @@ import OrderList from '../components/consultant/OrderList'
 type Tab = 'analytics' | 'customers' | 'orders' | 'calendar' | 'trash' | 'history'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'analytics', label: 'לוח בקרה' },
   { id: 'customers', label: 'לקוחות' },
   { id: 'orders',    label: 'הזמנות' },
   { id: 'calendar',  label: 'לוח שנה' },
-  { id: 'trash',     label: 'פח אשפה' },
   { id: 'history',   label: 'היסטוריה' },
+  { id: 'trash',     label: 'אשפה' },
+  { id: 'analytics', label: 'לוח בקרה' },
 ]
 
 export default function ConsultantDashboard() {

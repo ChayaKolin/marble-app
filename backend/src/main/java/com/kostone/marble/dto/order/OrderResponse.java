@@ -30,8 +30,10 @@ public record OrderResponse(
         boolean craneRequired,
         // Financial
         BigDecimal totalGrossAmount,
+        BigDecimal agreedDepositAmount,
         OffsetDateTime factorySlaDeadline,
         String notes,
+        String workflowDraft,
         // Optional cash breakdown recorded at measurement time
         BigDecimal measurementPaymentTotal,
         BigDecimal measurementPaymentToConsultant,
@@ -63,8 +65,10 @@ public record OrderResponse(
                 o.getElevatorHeightMeters(),
                 o.isCraneRequired(),
                 o.getTotalGrossAmount(),
+                o.getAgreedDepositAmount(),
                 o.getFactorySlaDeadline(),
                 o.getNotes(),
+                o.getWorkflowDraft(),
                 o.getMeasurementPaymentTotal(),
                 o.getMeasurementPaymentToConsultant(),
                 o.getMeasurementPaymentToMeasurer(),

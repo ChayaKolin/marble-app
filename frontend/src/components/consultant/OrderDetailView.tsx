@@ -15,6 +15,23 @@ interface Sig        { category: string; signedAt: string }
 interface LedgerEntry{ id: string; amountAllocated: number; milestoneTier: number; cleared: boolean }
 
 type Tab = 'workflow' | 'specs' | 'photos'
+interface WorkflowDraft {
+  notes?: string
+  amountDraft?: string
+  measPmtTotal?: string
+  measPmtConsultant?: string
+  measPmtMeasurer?: string
+  pricePerSqmDraft?: string
+  measureSchedule?: { date: string; time: string }
+  selectedMeasurerId?: string
+  newMeasurerForm?: { firstName: string; lastName: string; phoneNumber: string }
+  measureNote?: string
+  layoutArrived?: boolean
+  logForm?: { installerId: string; date: string; notes: string }
+  newInstallerForm?: { firstName: string; lastName: string; phoneNumber: string }
+  finalPmtAmount?: string
+  finalPmtNote?: string
+}
 
 /* ── Status ordering ────────────────────────────────────────────────── */
 const STATUS_STEPS = [
@@ -26,6 +43,18 @@ const STATUS_STEPS = [
   { status: 'AWAITING_CUSTOMER_APPROVAL',  label: 'אישור לקוח' },
   { status: 'COMPLETED',                   label: 'הושלם' },
 ]
+function getStepIndex(status: string) {
+  if (status === 'PENDING_REPAIR') return 4
+  if (status === 'ARCHIVED') return 6
+  return Math.max(0, STATUS_STEPS.findIndex(step => step.status === status))
+}
+function readWorkflowDraft(raw: string | null | undefined, orderId?: string): WorkflowDraft {
+  try {
+    const localDraft = orderId ? localStorage.getItem(`order-workflow-draft:${orderId}`) : null
+    if (localDraft) return JSON.parse(localDraft) as WorkflowDraft
+    return raw ? JSON.parse(raw) as WorkflowDraft : {}
+  } catch { return {} }
+}
 const STATUS_COLOR: Record<string, string> = {
   QUOTATION:                   'bg-slate-700 text-slate-300',
   CLOSED_AWAITING_MEASUREMENT: 'bg-blue-900/60 text-blue-300',
@@ -70,38 +99,43 @@ function addHours(time: string, hours: number): string {
 interface Props { order: OrderResponse; onBack: () => void; onUpdated: () => void }
 
 export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
+  const savedWorkflowDraft = readWorkflowDraft(order.workflowDraft, order.id)
+  const orderStepIndex = getStepIndex(order.status)
   const [tab, setTab] = useState<Tab>('workflow')
+  const [selectedStepIndex, setSelectedStepIndex] = useState(orderStepIndex)
+  const [tabHistory, setTabHistory] = useState<Tab[]>([])
   const [photos, setPhotos]   = useState<Photo[]>([])
   const [specs, setSpecs]     = useState<MatSpec[]>([])
   const [sinks, setSinks]     = useState<SinkSpec[]>([])
   const [sigs, setSigs]       = useState<Sig[]>([])
   const [ledger, setLedger]   = useState<LedgerEntry[]>([])
-  const [notes, setNotes]     = useState(order.notes ?? '')
+  const [notes, setNotes]     = useState(savedWorkflowDraft.notes ?? order.notes ?? '')
   const [notesStatus, setNotesStatus] = useState<'' | 'saving' | 'saved'>('')
   const notesSavedRef = useRef(order.notes ?? '')
-  const [amountDraft, setAmountDraft] = useState(order.totalGrossAmount != null ? String(order.totalGrossAmount) : '')
-  /** Agreed advance/deposit amount — defaults to 20% of total but editable. Flows into STEP 2 as default measurer payment. */
-  const [depositDraft, setDepositDraft] = useState('')
-  const [pricePerSqmDraft, setPricePerSqmDraft] = useState('')
+  const [amountDraft, setAmountDraft] = useState(savedWorkflowDraft.amountDraft ?? (order.totalGrossAmount != null ? String(order.totalGrossAmount) : ''))
+  /** Editable agreed deposit; new orders default to ₪5,000. */
+  const [depositDraft, setDepositDraft] = useState(order.agreedDepositAmount != null ? String(order.agreedDepositAmount) : '5000')
+  const [pricePerSqmDraft, setPricePerSqmDraft] = useState(savedWorkflowDraft.pricePerSqmDraft ?? '')
 
   /* measurement payment breakdown — all optional */
-  const [measPmtTotal, setMeasPmtTotal]           = useState(order.measurementPaymentTotal != null ? String(order.measurementPaymentTotal) : '')
-  const [measPmtConsultant, setMeasPmtConsultant] = useState(order.measurementPaymentToConsultant != null ? String(order.measurementPaymentToConsultant) : '')
-  const [measPmtMeasurer, setMeasPmtMeasurer]     = useState(order.measurementPaymentToMeasurer != null ? String(order.measurementPaymentToMeasurer) : '')
+  const [measPmtTotal, setMeasPmtTotal]           = useState(savedWorkflowDraft.measPmtTotal ?? (order.measurementPaymentTotal != null ? String(order.measurementPaymentTotal) : ''))
+  const [measPmtConsultant, setMeasPmtConsultant] = useState(savedWorkflowDraft.measPmtConsultant ?? (order.measurementPaymentToConsultant != null ? String(order.measurementPaymentToConsultant) : ''))
+  const [measPmtMeasurer, setMeasPmtMeasurer]     = useState(savedWorkflowDraft.measPmtMeasurer ?? (order.measurementPaymentToMeasurer != null ? String(order.measurementPaymentToMeasurer) : ''))
   const [msg, setMsg]         = useState<{ text: string; ok: boolean }>({ text: '', ok: true })
   const [busy, setBusy]       = useState('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteReason, setDeleteReason] = useState('')
   /* step-4 final payment */
-  const [finalPmtAmount, setFinalPmtAmount] = useState('')
-  const [finalPmtNote, setFinalPmtNote]     = useState('')
+  const [finalPmtAmount, setFinalPmtAmount] = useState(savedWorkflowDraft.finalPmtAmount ?? '')
+  const [finalPmtNote, setFinalPmtNote]     = useState(savedWorkflowDraft.finalPmtNote ?? '')
 
   /* step-2 checkboxes */
   const [measurerPaid, setMeasurerPaid]     = useState(false)
-  const [layoutArrived, setLayoutArrived]   = useState(false)
+  const [layoutArrived, setLayoutArrived]   = useState(savedWorkflowDraft.layoutArrived ?? false)
+  const workflowSaveQueue = useRef<Promise<void>>(Promise.resolve())
 
   /* measurement upload */
-  const [measureNote, setMeasureNote]       = useState('')
+  const [measureNote, setMeasureNote]       = useState(savedWorkflowDraft.measureNote ?? '')
   const [localMeasureUrl, setLocalMeasureUrl] = useState(order.measurementsDocumentUrl ?? '')
 
   /* send to customer */
@@ -111,19 +145,19 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   const [showPreview, setShowPreview] = useState(false)
 
   /* measurement scheduling — picked when closing the deal so the measurer's visit lands on the calendar */
-  const [measureSchedule, setMeasureSchedule] = useState({ date: '', time: '' })
+  const [measureSchedule, setMeasureSchedule] = useState(savedWorkflowDraft.measureSchedule ?? { date: '', time: '' })
 
   /* measurer roster — selected (or newly added) when booking the measurement appointment */
   const [measurers, setMeasurers] = useState<MeasurerResponse[]>([])
-  const [selectedMeasurerId, setSelectedMeasurerId] = useState('')
+  const [selectedMeasurerId, setSelectedMeasurerId] = useState(savedWorkflowDraft.selectedMeasurerId ?? '')
   const [showNewMeasurer, setShowNewMeasurer] = useState(false)
-  const [newMeasurerForm, setNewMeasurerForm] = useState({ firstName: '', lastName: '', phoneNumber: '' })
+  const [newMeasurerForm, setNewMeasurerForm] = useState(savedWorkflowDraft.newMeasurerForm ?? { firstName: '', lastName: '', phoneNumber: '' })
 
   /* logistics */
   const [installers, setInstallers] = useState<InstallerResponse[]>([])
-  const [logForm, setLogForm] = useState({ installerId: '', date: '', notes: '' })
+  const [logForm, setLogForm] = useState(savedWorkflowDraft.logForm ?? { installerId: '', date: '', notes: '' })
   const [showNewInstaller, setShowNewInstaller] = useState(false)
-  const [newInstallerForm, setNewInstallerForm] = useState({ firstName: '', lastName: '', phoneNumber: '' })
+  const [newInstallerForm, setNewInstallerForm] = useState(savedWorkflowDraft.newInstallerForm ?? { firstName: '', lastName: '', phoneNumber: '' })
 
   /* specs form */
   const [specForm, setSpecForm] = useState({ marbleType: 'קוורץ', marbleCompany: '', marbleModelCode: '', finishType: 'מבריק', squareMeters: '', counterEdgeDetailing: '', waterEdgeRequired: false, cooktopBaseFee: '200', notes: '' })
@@ -150,6 +184,22 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   function flash(text: string, ok = true) { setMsg({ text, ok }); setTimeout(() => setMsg({ text: '', ok: true }), 4000) }
 
+  function navigateTab(nextTab: Tab) {
+    if (nextTab === tab) return
+    setTabHistory(history => [...history, tab])
+    setTab(nextTab)
+  }
+
+  function handleBack() {
+    if (tabHistory.length > 0) {
+      const previousTab = tabHistory[tabHistory.length - 1]
+      setTabHistory(history => history.slice(0, -1))
+      setTab(previousTab)
+      return
+    }
+    onBack()
+  }
+
   function reloadOrderData() {
     axios.get(`/api/v1/orders/${order.id}/photos`).then(r => setPhotos(r.data)).catch(() => {})
     axios.get(`/api/v1/orders/${order.id}/materials`).then(r => setSpecs(r.data)).catch(() => {})
@@ -158,6 +208,18 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     axios.get(`/api/v1/orders/${order.id}/payments`).then(r => setLedger(r.data)).catch(() => {})
     fetchInstallers().then(setInstallers).catch(() => {})
     fetchMeasurers().then(setMeasurers).catch(() => {})
+    axios.get<Array<{ installerUserId: string; deliveryScheduledDate: string; installerNotes?: string | null; primary: boolean }>>(`/api/v1/orders/${order.id}/logistics`)
+      .then(r => {
+        const assignment = r.data.find(item => item.primary) ?? r.data[0]
+        if (!assignment) return
+        const localDate = new Date(assignment.deliveryScheduledDate)
+        localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset())
+        setLogForm(current => current.installerId || current.date || current.notes ? current : {
+          installerId: assignment.installerUserId,
+          date: localDate.toISOString().slice(0, 16),
+          notes: assignment.installerNotes ?? '',
+        })
+      }).catch(() => {})
   }
 
   /** Adds a new measurer to the roster and selects it immediately for the appointment being booked. */
@@ -197,6 +259,100 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   // Reload when order changes (catches status changes after upload)
   useEffect(() => { reloadOrderData() }, [order.id, order.status])
 
+  useEffect(() => {
+    const saved = readWorkflowDraft(order.workflowDraft, order.id)
+    setSelectedStepIndex(getStepIndex(order.status))
+    setAmountDraft(saved.amountDraft ?? (order.totalGrossAmount != null ? String(order.totalGrossAmount) : ''))
+    setDepositDraft(order.agreedDepositAmount != null ? String(order.agreedDepositAmount) : '5000')
+    setNotes(saved.notes ?? order.notes ?? '')
+    notesSavedRef.current = order.notes ?? ''
+    setMeasPmtTotal(saved.measPmtTotal ?? (order.measurementPaymentTotal != null ? String(order.measurementPaymentTotal) : ''))
+    setMeasPmtConsultant(saved.measPmtConsultant ?? (order.measurementPaymentToConsultant != null ? String(order.measurementPaymentToConsultant) : ''))
+    setMeasPmtMeasurer(saved.measPmtMeasurer ?? (order.measurementPaymentToMeasurer != null ? String(order.measurementPaymentToMeasurer) : ''))
+    setPricePerSqmDraft(saved.pricePerSqmDraft ?? '')
+    setMeasureSchedule(saved.measureSchedule ?? { date: '', time: '' })
+    setSelectedMeasurerId(saved.selectedMeasurerId ?? '')
+    setNewMeasurerForm(saved.newMeasurerForm ?? { firstName: '', lastName: '', phoneNumber: '' })
+    setMeasureNote(saved.measureNote ?? '')
+    setLayoutArrived(saved.layoutArrived ?? false)
+    setLogForm(saved.logForm ?? { installerId: '', date: '', notes: '' })
+    setNewInstallerForm(saved.newInstallerForm ?? { firstName: '', lastName: '', phoneNumber: '' })
+    setFinalPmtAmount(saved.finalPmtAmount ?? '')
+    setFinalPmtNote(saved.finalPmtNote ?? '')
+  }, [order.id])
+
+  useEffect(() => {
+    setSelectedStepIndex(getStepIndex(order.status))
+  }, [order.status])
+
+  useEffect(() => {
+    const workflowDraft: WorkflowDraft = {
+      notes,
+      amountDraft,
+      measPmtTotal,
+      measPmtConsultant,
+      measPmtMeasurer,
+      pricePerSqmDraft,
+      measureSchedule,
+      selectedMeasurerId,
+      newMeasurerForm,
+      measureNote,
+      layoutArrived,
+      logForm,
+      newInstallerForm,
+      finalPmtAmount,
+      finalPmtNote,
+    }
+    const serializedDraft = JSON.stringify(workflowDraft)
+    try { localStorage.setItem(`order-workflow-draft:${order.id}`, serializedDraft) } catch { /* browser storage may be unavailable */ }
+    const timeout = setTimeout(() => {
+      workflowSaveQueue.current = workflowSaveQueue.current
+        .catch(() => {})
+        .then(async () => {
+          await axios.put(`/api/v1/orders/${order.id}`, { workflowDraft: serializedDraft })
+          if (localStorage.getItem(`order-workflow-draft:${order.id}`) === serializedDraft) {
+            localStorage.removeItem(`order-workflow-draft:${order.id}`)
+          }
+        })
+        .catch(() => {})
+    }, 350)
+    return () => clearTimeout(timeout)
+  }, [order.id, notes, amountDraft, measPmtTotal, measPmtConsultant, measPmtMeasurer, pricePerSqmDraft, measureSchedule, selectedMeasurerId, newMeasurerForm, measureNote, layoutArrived, logForm, newInstallerForm, finalPmtAmount, finalPmtNote])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (!amountDraft || !(Number(amountDraft) > 0)) return
+      if (Number(amountDraft) === Number(order.totalGrossAmount ?? 0)) return
+      axios.put(`/api/v1/orders/${order.id}`, { totalGrossAmount: amountDraft }).catch(() => {})
+    }, 500)
+    return () => clearTimeout(timeout)
+  }, [order.id, order.totalGrossAmount, amountDraft])
+
+  useEffect(() => {
+    const values: Array<[string, string, number | null]> = [
+      ['measurementPaymentTotal', measPmtTotal, order.measurementPaymentTotal],
+      ['measurementPaymentToConsultant', measPmtConsultant, order.measurementPaymentToConsultant],
+      ['measurementPaymentToMeasurer', measPmtMeasurer, order.measurementPaymentToMeasurer],
+    ]
+    const timeout = setTimeout(() => {
+      const changed = values.filter(([, value, saved]) => value.trim() !== (saved == null ? '' : String(saved)))
+      if (!changed.length) return
+      const fields = Object.fromEntries(changed.map(([key, value]) => [key, value || null]))
+      axios.put(`/api/v1/orders/${order.id}`, fields).catch(() => {})
+    }, 500)
+    return () => clearTimeout(timeout)
+  }, [order.id, order.measurementPaymentTotal, order.measurementPaymentToConsultant, order.measurementPaymentToMeasurer, measPmtTotal, measPmtConsultant, measPmtMeasurer])
+
+  useEffect(() => {
+    const savedDeposit = order.agreedDepositAmount == null ? 5000 : Number(order.agreedDepositAmount)
+    const nextDeposit = depositDraft.trim() === '' ? 5000 : Number(depositDraft)
+    if (!Number.isFinite(nextDeposit) || nextDeposit < 0 || Math.abs(nextDeposit - savedDeposit) < 0.01) return
+    const timeout = setTimeout(() => {
+      axios.put(`/api/v1/orders/${order.id}`, { agreedDepositAmount: nextDeposit }).catch(() => {})
+    }, 350)
+    return () => clearTimeout(timeout)
+  }, [order.id, order.agreedDepositAmount, depositDraft])
+
   // Fetch the current active portal link on mount so the consultant always sees it.
   useEffect(() => {
     axios.get<{ portalUrl: string }>(`/api/v1/portal/auth/current-link?customerId=${order.customerId}`)
@@ -230,7 +386,9 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     return () => clearInterval(interval)
   }, [order.id, order.status, finalSigned])
   const depositCleared = ledger.some(l => l.milestoneTier === 1 && l.cleared)
-  const stepIndex = STATUS_STEPS.findIndex(s => s.status === order.status)
+  const stepIndex = orderStepIndex
+  const activeStepIndex = selectedStepIndex
+  const editingPastStep = activeStepIndex < stepIndex
 
   /** A clear, complete proposal — marble specs filled in AND a known total amount — is required before the customer can be asked to approve and sign. */
   const quoteComplete = specs.length > 0 && order.totalGrossAmount != null
@@ -242,12 +400,12 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     : null
 
   /* ── Actions ──────────────────────────────────────────────────────── */
-  const defaultDeposit20pct  = order.totalGrossAmount != null ? Number(order.totalGrossAmount) * 0.2 : 0
-  /** Agreed deposit: what the owner entered in STEP 1, or 20% if untouched. */
-  const agreedDeposit        = depositDraft ? parseFloat(depositDraft) : defaultDeposit20pct
+  const defaultDepositAmount = 5000
+  /** Agreed deposit: the saved/custom amount, or ₪5,000 for a new order. */
+  const agreedDeposit        = depositDraft ? parseFloat(depositDraft) : defaultDepositAmount
   const agreedBalance        = order.totalGrossAmount != null ? Number(order.totalGrossAmount) - agreedDeposit : null
-  const depositIsCustom      = !!depositDraft && Math.abs(agreedDeposit - defaultDeposit20pct) > 0.01
-  /** In STEP 2: manual "למודד" field overrides the agreed deposit; agreed deposit overrides 20% default. */
+  const depositIsCustom      = Math.abs(agreedDeposit - defaultDepositAmount) > 0.01
+  /** In STEP 2: manual "למודד" field overrides the agreed deposit. */
   const effectiveMeasurerFee = measPmtMeasurer ? parseFloat(measPmtMeasurer) : agreedDeposit
   // Smart auto-fill: whenever two of the three measurement-payment fields are known, compute the third.
   const onMeasTotalChange = (val: string) => {
@@ -311,6 +469,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function recordMeasurerPayment() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     if (!measurerPaid) { flash('יש לסמן אישור תשלום למודד', false); return }
     setBusy('measurer')
     try {
@@ -327,6 +486,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function confirmFinalPaymentAndAdvance() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     const effectiveAmount = finalPmtAmount ? parseFloat(finalPmtAmount) : (amountRemaining ?? 0)
     if (!(effectiveAmount > 0)) { flash('יש להזין סכום גדול מ-0', false); return }
     setBusy('final-pmt')
@@ -344,6 +504,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function advanceTo(target: string) {
+    if (editingPastStep) { flash('לא ניתן לשנות סטטוס מתוך עריכת שלב קודם', false); return }
     setBusy('advance')
     try {
       await axios.put(`/api/v1/orders/${order.id}/status`, { targetStatus: target })
@@ -355,6 +516,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
 
   /** Closes the deal and books a 4-hour arrival window for the measurer's site visit on the shared calendar (visible to Hotman too). */
   async function closeDealAndScheduleMeasurement() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     if (!selectedMeasurerId) { flash('בחר מודד מהרשימה (או הוסף מודד חדש) לפני קביעת התור', false); return }
     if (!measureSchedule.date || !measureSchedule.time) { flash('בחר תאריך ושעת התחלה להגעת המודד', false); return }
     setBusy('advance')
@@ -404,6 +566,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function sendToCustomer() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     if (!quoteComplete) {
       const missing: string[] = []
       if (specs.length === 0) missing.push('מפרט שיש/אבן (להבדיל מכיור) — "סוג / קוד שיש" ו"שטח (מ"ר)" בתת-הלשונית "שיש ואבן"')
@@ -426,6 +589,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function sendPreviewLink() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     setBusy('send-preview')
     try {
       const res = await axios.post('/api/v1/portal/auth/request', { customerId: order.customerId, channel: sendChannel })
@@ -650,6 +814,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
   }
 
   async function assignInstaller() {
+    if (editingPastStep) { flash('בשלב קודם ניתן לערוך נתונים בלבד', false); return }
     const missing: string[] = []
     if (!logForm.installerId) missing.push('מתקין')
     if (!logForm.date)        missing.push('תאריך התקנה')
@@ -668,8 +833,8 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     <div className="p-4 space-y-4 max-w-2xl mx-auto" dir="rtl">
 
       {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={onBack} className="text-slate-400 hover:text-slate-200 text-sm shrink-0">← חזרה</button>
+      <div className="sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-20 -mx-4 px-4 py-2 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/60 flex items-center gap-3 flex-wrap md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent md:border-0">
+        <button onClick={handleBack} aria-label="חזרה לדף הקודם" className="text-slate-400 hover:text-slate-200 text-sm shrink-0 min-h-11 px-2 rounded-lg">→ חזרה</button>
         <div className="flex-1 min-w-0">
           <p className="text-slate-100 font-semibold truncate">{order.customerFullName}</p>
           <p className="text-slate-500 text-xs truncate">{order.effectiveAddress}, {order.effectiveCity}</p>
@@ -687,10 +852,12 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           return (
             <div key={s.status} className="flex items-center flex-1 min-w-0">
               <div className={`flex flex-col items-center gap-1 ${i === STATUS_STEPS.length - 1 ? 'flex-1' : ''}`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0
-                  ${done ? 'bg-emerald-600 text-white' : current ? 'bg-emerald-500 text-white ring-2 ring-emerald-300' : 'bg-slate-700 text-slate-500'}`}>
+                <button type="button" onClick={() => setSelectedStepIndex(i)} disabled={i > stepIndex}
+                  aria-label={`עריכת שלב ${i + 1}: ${s.label}`}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 disabled:cursor-not-allowed
+                    ${done ? 'bg-emerald-600 text-white hover:bg-emerald-500' : current ? 'bg-emerald-500 text-white ring-2 ring-emerald-300' : 'bg-slate-700 text-slate-500'}`}>
                   {done ? '✓' : i + 1}
-                </div>
+                </button>
                 <span className={`text-center text-xs leading-tight hidden sm:block ${current ? 'text-emerald-400 font-medium' : done ? 'text-slate-400' : 'text-slate-600'}`}>
                   {s.label}
                 </span>
@@ -710,10 +877,16 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
         </p>
       )}
 
+      {editingPastStep && (
+        <p className="text-xs text-amber-300 bg-amber-900/20 border border-amber-800/40 rounded-lg px-3 py-2">
+          מצב עריכה של שלב {activeStepIndex + 1}. הנתונים הקיימים נשמרים, וטיוטות נשמרות אוטומטית.
+        </p>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-1 border-b border-slate-800">
         {([['workflow','תהליך'],['specs', `מפרט${(specs.length+sinks.length) ? ` (${specs.length+sinks.length})` : ''}`],['photos', `תמונות${photos.length ? ` (${photos.length})` : ''}`]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)}
+          <button key={id} onClick={() => navigateTab(id)}
             className={`px-3 py-2 text-sm transition-colors ${tab === id ? 'text-emerald-400 border-b-2 border-emerald-400' : 'text-slate-500 hover:text-slate-300'}`}>
             {label}
           </button>
@@ -748,6 +921,19 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 </button>
               </div>
             </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
+              <div>
+                <p className="text-slate-300 text-xs font-medium">מקדמה מוסכמת</p>
+                <p className="text-slate-500 text-xs">נשמרת אוטומטית · ברירת מחדל ₪5,000</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="text-slate-400 text-sm">₪</span>
+                <input type="number" min="0" step="0.01" dir="ltr" value={depositDraft}
+                  onChange={e => setDepositDraft(e.target.value)}
+                  onBlur={() => { if (!depositDraft.trim()) setDepositDraft('5000') }}
+                  className="w-28 bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-slate-100 text-sm text-left focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
             {/* Meta badges */}
             <div className="flex flex-wrap gap-3 text-xs">
               <div><span className="text-slate-500">פתיחה: </span><span className="text-slate-300">{new Date(order.createdAt).toLocaleDateString('he-IL')}</span></div>
@@ -769,7 +955,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           </div>
 
           {/* ── STEP 1: QUOTATION — initial proposal before measurement ─ */}
-          {order.status === 'QUOTATION' && (
+          {activeStepIndex === 0 && (
             <StepCard title="שלב 1 — הצעת מחיר ראשונית" color="blue">
               <p className="text-slate-400 text-xs mb-4">
                 שלב זה מיועד להצעת מחיר ראשונית לפי מ"ר לפני המדידה. ההצעה אינה דורשת חתימה והיא יכולה להתעדכן לאחר המדידה.
@@ -900,7 +1086,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           )}
 
           {/* ── STEP 2: CLOSED_AWAITING_MEASUREMENT ───────────────── */}
-          {order.status === 'CLOSED_AWAITING_MEASUREMENT' && (
+          {activeStepIndex === 1 && (
             <StepCard title="שלב 2 — מדידה, תשלום מודד ואישור תוכנית" color="amber">
 
               {/* 2A: Upload measurements */}
@@ -1056,7 +1242,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           )}
 
           {/* ── STEP 3: REVIEWING_LAYOUT — send quote + wait for sig ── */}
-          {order.status === 'REVIEWING_LAYOUT' && (
+          {activeStepIndex === 2 && (
             <StepCard title="שלב 3 — הצעת מחיר מפורטת ואישור לקוח" color="purple">
               <p className="text-slate-400 text-xs mb-4">
                 שלחי ללקוח את הצעת המחיר המפורטת עם התוכנית לאישור. ההזמנה תרד לייצור רק לאחר חתימה דיגיטלית.
@@ -1199,7 +1385,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                             <span className="text-slate-400">₪</span>
                             <input
                               type="number" min="0" step="0.01" dir="ltr"
-                              value={depositDraft || String(Math.round(defaultDeposit20pct * 100) / 100)}
+                              value={depositDraft || String(defaultDepositAmount)}
                               onChange={e => setDepositDraft(e.target.value)}
                               className="w-24 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-100 text-xs text-left focus:outline-none focus:border-emerald-500"
                             />
@@ -1284,7 +1470,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           )}
 
           {/* ── STEP 4: PRODUCTION ───────────────────────────────── */}
-          {order.status === 'PRODUCTION' && (
+          {activeStepIndex === 3 && (
             <StepCard title="שלב 4 — בייצור במפעל" color="purple">
               <p className="text-slate-400 text-xs mb-3">הוטמן עובד על התוכנית. תוכלי לעקוב אחר ה-SLA בלוח הוטמן.</p>
               {order.factorySlaDeadline && (
@@ -1298,7 +1484,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
           )}
 
           {/* ── STEP 5: AWAITING_INSTALLATION ────────────────────── */}
-          {(order.status === 'AWAITING_INSTALLATION' || order.status === 'PENDING_REPAIR') && (
+          {activeStepIndex === 4 && (
             <StepCard title={order.status === 'PENDING_REPAIR' ? 'תיקון — שיבוץ מחדש' : 'שלב 5 — שיבוץ מתקין'} color="cyan">
               <div className="space-y-3">
                 <div className="space-y-2">
@@ -1419,7 +1605,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
             </StepCard>
           )}
 
-          {order.status === 'AWAITING_CUSTOMER_APPROVAL' && (
+          {activeStepIndex === 5 && (
             <StepCard title="שלב 5 — אישור לקוח" color="purple">
               <div className="space-y-4">
                 <p className="text-slate-400 text-xs">
@@ -1474,7 +1660,7 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
             </StepCard>
           )}
 
-          {(order.status === 'COMPLETED' || order.status === 'ARCHIVED') && (
+          {activeStepIndex === 6 && (
             <div className="text-center py-6">
               <p className="text-4xl mb-2">🎉</p>
               <p className="text-emerald-400 font-semibold">ההזמנה הושלמה</p>

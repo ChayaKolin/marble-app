@@ -60,6 +60,12 @@ public class Order {
     @Column(name = "total_gross_amount", precision = 12, scale = 2)
     private BigDecimal totalGrossAmount;
 
+    @Column(name = "agreed_deposit_amount", precision = 12, scale = 2)
+    private BigDecimal agreedDepositAmount;
+
+    @Column(name = "workflow_draft", columnDefinition = "TEXT")
+    private String workflowDraft;
+
     @Column(name = "factory_sla_deadline")
     private OffsetDateTime factorySlaDeadline;
 

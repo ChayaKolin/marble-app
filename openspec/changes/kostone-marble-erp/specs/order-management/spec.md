@@ -1,5 +1,38 @@
 ## ADDED Requirements
 
+### Requirement: Previous workflow steps remain editable with persistent drafts
+The Consultant SHALL be able to select any reached workflow step from the progress indicator and reopen its form populated with the saved order data. Selecting a past step SHALL enter a review/edit mode and SHALL NOT alter the order's current status or allow actions that create payments, assignments, notifications, or status transitions. In-progress workflow values SHALL be persisted automatically without requiring a save button and restored when the order is reopened or the page is refreshed. Persisted business records (including materials, sinks, payments, signatures, uploaded documents, and logistics assignments) SHALL remain intact while revisiting a step. Reopening the current step SHALL remain available; future steps SHALL not be selectable.
+
+#### Scenario: Reopen a completed step
+- **WHEN** the Consultant clicks a previously reached step marker
+- **THEN** the corresponding step form opens with its saved values and current workflow status remains unchanged
+
+#### Scenario: Draft fields survive refresh
+- **WHEN** the Consultant changes workflow fields and navigates away or refreshes without clicking a save button
+- **THEN** the values are automatically saved and restored when the order is opened again
+
+#### Scenario: Past-step edit does not repeat actions
+- **WHEN** the Consultant edits an earlier step
+- **THEN** the system does not create duplicate payments, logistics assignments, notifications, or status transitions
+
+### Requirement: Agreed deposit defaults to ₪5,000 and is editable
+Each order SHALL default to an agreed deposit of 5,000 NIS unless an explicit saved amount exists. The Consultant MAY edit the amount, and changes SHALL be persisted automatically and used as the default measurer/deposit payment and proposal-preview amount. The amount SHALL never be negative.
+
+#### Scenario: New order deposit default
+- **WHEN** a Consultant opens an order without a saved agreed-deposit amount
+- **THEN** the editable agreed-deposit field shows ₪5,000
+
+#### Scenario: Edited deposit persists
+- **WHEN** the Consultant changes the agreed-deposit field
+- **THEN** the value is saved automatically and restored on the next visit
+
+### Requirement: Consultant navigation places analytics last and names trash "אשפה"
+The Consultant navigation SHALL label the trash view "אשפה" and place the analytics dashboard as the final tab, immediately after the trash tab.
+
+#### Scenario: Consultant navigation order and labels
+- **WHEN** the Consultant views the dashboard navigation
+- **THEN** the trash tab is labeled "אשפה" and "לוח בקרה" is the last tab after it
+
 ### Requirement: Order address inherits from customer and can be overridden
 When an order is created, the system SHALL pre-populate the order's address fields from the linked customer's `site_address`, `site_city`, `site_floor`, and `site_apt`. The Consultant MAY override any address field at the order level. A `NULL` order-level address field SHALL resolve to the customer's corresponding field. The effective address SHALL be computed as `COALESCE(orders.site_*, customers.site_*)`. As with the customer profile, the `site_city` override SHALL be chosen from the predefined list of Israeli cities via a searchable selection (typing filters the list of suggestions; arbitrary free text cannot be stored) — see the customer-management "City fields are restricted to a predefined list" requirement.
 
