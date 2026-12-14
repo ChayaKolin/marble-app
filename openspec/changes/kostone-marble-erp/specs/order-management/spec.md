@@ -44,6 +44,13 @@ The Consultant navigation SHALL label the trash view "אשפה" and place the an
 - **WHEN** the Consultant views the dashboard navigation
 - **THEN** the trash tab is labeled "אשפה" and "לוח בקרה" is the last tab after it
 
+### Requirement: Consultant can share current order details from every stage
+The Consultant SHALL have an always-available action in the order detail view to send the latest saved order details to the customer by email or WhatsApp, regardless of workflow status or whether the customer has already approved an earlier stage. The action SHALL not change order status or reset completed signatures. The customer portal SHALL show the current specifications, available documents, and any approvals already completed.
+
+#### Scenario: Resend details after customer approval
+- **WHEN** the Consultant wants the customer to review the order again after an approval has already been signed
+- **THEN** the Consultant can resend the portal link, and the customer sees the saved order details with the existing approval marked as signed
+
 ### Requirement: Order address inherits from customer and can be overridden
 When an order is created, the system SHALL pre-populate the order's address fields from the linked customer's `site_address`, `site_city`, `site_floor`, and `site_apt`. The Consultant MAY override any address field at the order level. A `NULL` order-level address field SHALL resolve to the customer's corresponding field. The effective address SHALL be computed as `COALESCE(orders.site_*, customers.site_*)`. As with the customer profile, the `site_city` override SHALL be chosen from the predefined list of Israeli cities via a searchable selection (typing filters the list of suggestions; arbitrary free text cannot be stored) — see the customer-management "City fields are restricted to a predefined list" requirement.
 

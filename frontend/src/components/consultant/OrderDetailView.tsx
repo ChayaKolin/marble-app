@@ -636,6 +636,27 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
     }
   }
 
+  async function sendPortalLink(channel: 'EMAIL' | 'WHATSAPP') {
+    setBusy(`send-${channel.toLowerCase()}`)
+    try {
+      const response = await axios.post<{ portalUrl: string; delivered: boolean }>(
+        '/api/v1/portal/auth/request',
+        { customerId: order.customerId, channel },
+      )
+      if (response.data?.portalUrl) setPortalLink(response.data.portalUrl)
+      const channelName = channel === 'WHATSAPP' ? 'WhatsApp' : 'אימייל'
+      if (response.data?.delivered) {
+        flash(`הקישור נשלח ללקוח ב${channelName}. אפשר לשלוח אותו שוב בכל שלב.`)
+      } else {
+        flash(`השליחה ב${channelName} לא הצליחה. הקישור עדיין זמין למעלה להעתקה ולשליחה ידנית.`, false)
+      }
+    } catch (e: any) {
+      flash(e?.response?.data?.detail || 'השליחה נכשלה. הקישור נשאר זמין למעלה לשיתוף ידני.', false)
+    } finally {
+      setBusy('')
+    }
+  }
+
   async function uploadPhoto(file: File) {
     setBusy('photo')
     try {
@@ -936,6 +957,16 @@ export default function OrderDetailView({ order, onBack, onUpdated }: Props) {
                 className="py-2 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium text-center transition-colors">
                 פתח WhatsApp לשליחה
               </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-800 pt-2">
+              <button onClick={() => sendPortalLink('EMAIL')} disabled={busy === 'send-email'}
+                className="py-2 rounded-lg bg-blue-800 hover:bg-blue-700 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                {busy === 'send-email' ? 'שולח...' : 'שלח ללקוח באימייל'}
+              </button>
+              <button onClick={() => sendPortalLink('WHATSAPP')} disabled={busy === 'send-whatsapp'}
+                className="py-2 rounded-lg bg-green-800 hover:bg-green-700 text-white text-xs font-medium disabled:opacity-50 transition-colors">
+                {busy === 'send-whatsapp' ? 'שולח...' : 'שלח ללקוח ב-WhatsApp'}
+              </button>
             </div>
           </>
         ) : portalLinkLoading ? (

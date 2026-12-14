@@ -38,16 +38,13 @@ public class PortalAuthService {
     @Value("${app.base-url:http://localhost:5173}")
     private String baseUrl;
 
-    /**
-     * Generates a reusable magic-link token, stores the SHA-256 hash, and delivers
-     * the plain token to the customer. Existing unexpired links remain valid.
-     */
+    /** Reuses the active portal link or creates one, then delivers it through the requested channel. */
     @Transactional
     public PortalAccessResult requestPortalAccess(PortalAuthRequest request) {
         Customer customer = customerRepository.findByIdAndDeletedAtIsNull(request.customerId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
 
-        String magicLink = issueMagicLink(customer, request.channel());
+        String magicLink = getOrCreateLink(customer.getId(), request.channel());
 
         boolean delivered;
         try {
@@ -120,10 +117,15 @@ public class PortalAuthService {
     /** Reuses an active portal link or issues a fresh one without sending a notification. */
     @Transactional
     public String getOrCreateLink(java.util.UUID customerId) {
+        return getOrCreateLink(customerId, "MANUAL");
+    }
+
+    @Transactional
+    public String getOrCreateLink(java.util.UUID customerId, String channel) {
         return getCurrentLink(customerId).orElseGet(() -> {
             Customer customer = customerRepository.findByIdAndDeletedAtIsNull(customerId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
-            return issueMagicLink(customer, "MANUAL");
+            return issueMagicLink(customer, channel);
         });
     }
 

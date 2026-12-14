@@ -15,6 +15,21 @@ The order detail view SHALL always display a valid customer portal link, whether
 - **WHEN** notification delivery fails after the Consultant requests an email
 - **THEN** the link remains visible and copyable, and the UI informs the Consultant that it can be shared manually
 
+### Requirement: Consultant can resend current order details at every workflow stage
+The Consultant SHALL be able to send the customer a link to the current saved order details from every order workflow stage, using email or WhatsApp. This action SHALL remain available after any approval or signature and SHALL reuse the same unexpired portal link where possible. The customer SHALL always be able to reopen the portal to review current order specifications and available documents; previously signed approvals SHALL remain recorded and be clearly shown as signed, without requiring the customer to sign them again.
+
+#### Scenario: Send order details during any stage
+- **WHEN** the Consultant sends the portal link while an order is at any workflow status
+- **THEN** the customer receives a link to the current saved order details and can review specifications and available documents
+
+#### Scenario: Reopen details after an approval
+- **WHEN** the customer opens the portal after already signing an approval
+- **THEN** the order details and available documents are shown, and the completed approval is visibly marked as signed without asking for another signature
+
+#### Scenario: Resend link through either channel
+- **WHEN** the Consultant chooses email or WhatsApp from the order detail view
+- **THEN** the active valid link is sent through the selected channel, and the same link remains available for manual sharing
+
 ### Requirement: Customer portal is scoped to the authenticated customer's own orders
 The system SHALL return only orders where `customer_id` matches the JWT's `sub` claim. No cross-customer data SHALL be accessible via any portal endpoint.
 

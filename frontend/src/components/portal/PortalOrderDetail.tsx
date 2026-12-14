@@ -70,6 +70,14 @@ export default function PortalOrderDetail({ order, onActionComplete }: Props) {
             {order.effectiveApt && ` · דירה ${order.effectiveApt}`}
           </span>
         </div>
+        {(order.measurementDisclaimerSigned || order.layoutApprovalSigned || order.finalInstallationSigned) && (
+          <div className="border-t border-slate-800 pt-3 space-y-1">
+            <p className="text-slate-400 text-xs">אישורים שכבר נחתמו</p>
+            {order.measurementDisclaimerSigned && <p className="text-emerald-300 text-xs">✓ אישור לפני מדידה</p>}
+            {order.layoutApprovalSigned && <p className="text-emerald-300 text-xs">✓ אישור תוכנית הפריסה</p>}
+            {order.finalInstallationSigned && <p className="text-emerald-300 text-xs">✓ אישור קבלת העבודה</p>}
+          </div>
+        )}
       </div>
 
       {/* Payment milestones */}
@@ -120,11 +128,29 @@ export default function PortalOrderDetail({ order, onActionComplete }: Props) {
                 {s.brand} <span className="text-slate-400 font-normal">· {s.modelName} · {s.sinkType === 'DOUBLE' ? 'כפול' : 'יחיד'}</span>
               </p>
               <p className="text-slate-400 text-xs">
-                {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''}
+                {s.color}{s.cabinetOpeningCm ? ` · פתח ארון עד ${s.cabinetOpeningCm} ס"מ` : ''} · כמות: {s.quantity}
               </p>
               {s.notes && <p className="text-slate-400 text-xs">הערה: {s.notes}</p>}
             </div>
           ))}
+        </div>
+      )}
+
+      {(order.layoutDocumentUrl || order.measurementsDocumentUrl) && (
+        <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
+          <p className="text-slate-400 text-xs font-medium">מסמכי ההזמנה</p>
+          {order.layoutDocumentUrl && (
+            <a href={order.layoutDocumentUrl} target="_blank" rel="noreferrer"
+              className="block rounded-lg bg-slate-800 px-3 py-2 text-sm text-emerald-300 hover:bg-slate-700">
+              📄 צפייה בתוכנית הפריסה
+            </a>
+          )}
+          {order.measurementsDocumentUrl && (
+            <a href={order.measurementsDocumentUrl} target="_blank" rel="noreferrer"
+              className="block rounded-lg bg-slate-800 px-3 py-2 text-sm text-blue-300 hover:bg-slate-700">
+              📐 צפייה בקובץ המדידות
+            </a>
+          )}
         </div>
       )}
 
